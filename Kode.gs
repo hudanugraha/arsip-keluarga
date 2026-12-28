@@ -3,7 +3,7 @@
  * Tempel seluruh isi file ini di spreadsheet kosong: Ekstensi > Apps Script.
  */
 
-const VERSI = 5; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
+const VERSI = 6; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
 
 const SKEMA = {
   Dokumen: ['ID', 'Nama', 'Kategori', 'Pemilik', 'Tanggal Terbit', 'Berlaku Sampai', 'Lokasi Asli',
@@ -38,6 +38,8 @@ const LINK_DRIVE = /^https:\/\/(drive|docs)\.google\.com\//i;
 // Pengingat email: berapa hari sebelum masa berlaku habis, dan jam kirimnya.
 const HARI_PENGINGAT = [90, 30, 7, 0];
 const JAM_PENGINGAT = 7;
+const NAMA_KALENDER = 'Arsip Keluarga';
+const HARI_MULAI_URUS = 30; // acara "Mulai urus" dibuat sekian hari sebelum masa berlaku habis
 const ALAMAT_APLIKASI = 'https://hudanugraha.github.io/arsip-keluarga/'; // ganti bila memakai alamat sendiri
 
 /* ---------- Menu di spreadsheet ---------- */
@@ -51,6 +53,10 @@ function onOpen() {
     .addItem('Aktifkan pengingat email', 'aktifkanPengingat')
     .addItem('Kirim email percobaan', 'kirimPercobaan')
     .addItem('Matikan pengingat email', 'matikanPengingat')
+    .addSeparator()
+    .addItem('Aktifkan Google Kalender', 'aktifkanKalender')
+    .addItem('Perbarui kalender sekarang', 'perbaruiKalender')
+    .addItem('Matikan Google Kalender', 'matikanKalender')
     .addToUi();
 }
 
@@ -85,18 +91,22 @@ function aktifkanPengingat() {
   const ui = SpreadsheetApp.getUi();
   if (!PropertiesService.getScriptProperties().getProperty('SPREADSHEET')) return ui.alert('Jalankan menu "Siapkan" dulu.');
   tabel_('Dokumen'); tabel_('Anggota'); // menambahkan kolom baru bila belum ada
-  hapusJadwal_();
-  ScriptApp.newTrigger('kirimPengingat').timeBased().everyDays(1).atHour(JAM_PENGINGAT).inTimezone(Session.getScriptTimeZone()).create();
+  buatJadwal_('kirimPengingat');
   ui.alert('Pengingat email aktif.\n\nSkrip memeriksa dokumen setiap hari sekitar pukul ' + JAM_PENGINGAT + '.00 (' + Session.getScriptTimeZone() + ').\n\nIsi alamat email di sheet Anggota, kolom Email. Anggota tanpa email diwakili oleh ' + pemilikArsip_() + '.');
 }
 
 function matikanPengingat() {
-  hapusJadwal_();
+  hapusJadwal_('kirimPengingat');
   SpreadsheetApp.getUi().alert('Pengingat email sudah dimatikan.');
 }
 
-function hapusJadwal_() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'kirimPengingat').forEach(t => ScriptApp.deleteTrigger(t));
+function buatJadwal_(fungsi) {
+  hapusJadwal_(fungsi);
+  ScriptApp.newTrigger(fungsi).timeBased().everyDays(1).atHour(JAM_PENGINGAT).inTimezone(Session.getScriptTimeZone()).create();
+}
+
+function hapusJadwal_(fungsi) {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === fungsi).forEach(t => ScriptApp.deleteTrigger(t));
 }
 
 // Dikirim hanya ke pemilik arsip, dan tidak dicatat sebagai pengingat yang sudah terkirim.
@@ -192,6 +202,95 @@ function surat_(tujuan, subjek, judul, isi, catatan) {
       + '<p style="margin:24px 0"><a href="' + ALAMAT_APLIKASI + '" style="background:#0B6B5B;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Buka aplikasi</a></p></div>',
   });
 }
+
+/* ---------- Google Kalender ---------- */
+
+function aktifkanKalender() {
+  const ui = SpreadsheetApp.getUi();
+  if (!PropertiesService.getScriptProperties().getProperty('SPREADSHEET')) return ui.alert('Jalankan menu "Siapkan" dulu.');
+  const hasil = sinkronKalender();
+  buatJadwal_('sinkronKalender');
+  ui.alert('Google Kalender aktif.\n\nKalender "' + NAMA_KALENDER + '" berisi ' + hasil.jumlah + ' acara dan diperbarui setiap hari sekitar pukul ' + JAM_PENGINGAT + '.00.\n\nBagikan kalendernya ke anggota keluarga lewat calendar.google.com.');
+}
+
+function perbaruiKalender() {
+  const ui = SpreadsheetApp.getUi();
+  if (!PropertiesService.getScriptProperties().getProperty('KALENDER')) return ui.alert('Klik "Aktifkan Google Kalender" dulu.');
+  const h = sinkronKalender();
+  ui.alert('Kalender sudah sesuai dengan arsip.\n\nAcara baru: ' + h.baru + '\nDiubah: ' + h.ubah + '\nDihapus: ' + h.hapus);
+}
+
+function matikanKalender() {
+  hapusJadwal_('sinkronKalender');
+  SpreadsheetApp.getUi().alert('Kalender tidak lagi diperbarui. Acara yang sudah ada tidak dihapus. Untuk membuangnya, hapus kalender "' + NAMA_KALENDER + '" di calendar.google.com.');
+}
+
+// Menyamakan kalender dengan arsip. Dijalankan otomatis setiap hari oleh Google.
+// Setiap acara diberi tanda ID dokumen, jadi acara yang sama diubah, bukan dibuat dua kali.
+function sinkronKalender() {
+  const kunci = LockService.getUserLock();
+  if (!kunci.tryLock(30000)) throw new Error('Kalender sedang diperbarui. Coba lagi sebentar.');
+  try {
+    const kalender = kalender_(), seharusnya = acaraSeharusnya_(), hasil = { baru: 0, ubah: 0, hapus: 0, jumlah: 0 };
+    const hariKe = d => Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const ada = {};
+    kalender.getEvents(new Date(2000, 0, 1), new Date(2100, 0, 1)).forEach(a => {
+      const tanda = a.getTag('arsip');
+      if (!tanda) return; // acara buatan orang, jangan disentuh
+      if (!seharusnya[tanda] || ada[tanda]) { a.deleteEvent(); hasil.hapus++; jeda_(); return; }
+      ada[tanda] = true; hasil.jumlah++;
+      const s = seharusnya[tanda], pindah = !a.isAllDayEvent() || hariKe(a.getAllDayStartDate()) !== s.tanggal;
+      if (pindah) a.setAllDayDate(tanggal_(s.tanggal));
+      if (a.getTitle() !== s.judul) a.setTitle(s.judul); else if (!pindah) return;
+      hasil.ubah++; jeda_();
+    });
+    Object.keys(seharusnya).forEach(tanda => {
+      const s = seharusnya[tanda];
+      if (ada[tanda] || s.lewat) return;
+      const a = kalender.createAllDayEvent(s.judul, tanggal_(s.tanggal), { description: 'Dibuat otomatis oleh Arsip Keluarga. Ubah tanggalnya lewat aplikasi: ' + ALAMAT_APLIKASI });
+      a.setTag('arsip', tanda);
+      a.removeAllReminders();
+      s.notifikasi.forEach(menit => a.addPopupReminder(menit));
+      hasil.baru++; hasil.jumlah++; jeda_();
+    });
+    return hasil;
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+function acaraSeharusnya_() {
+  // Kategori yang hanya untuk pemiliknya tidak dimasukkan, karena kalender dibagikan ke keluarga.
+  const pribadi = baca_('Kategori').filter(k => k['Tampil Untuk'].trim().toLowerCase() === 'pemilik').map(k => k['Nama']);
+  const acara = {};
+  baca_('Dokumen').filter(r => r['ID'] && r['Nama'] && pribadi.indexOf(r['Kategori']) < 0).forEach(r => {
+    const sisa = sisaHari_(r['Berlaku Sampai']), habis = keISO_(r['Berlaku Sampai']);
+    if (sisa === null || isNaN(sisa) || habis < '2000-03-01' || habis > '2099-12-31') return;
+    if (new Date(habis).toISOString().slice(0, 10) !== habis) return; // tanggal yang tidak ada, misalnya 31 Februari
+    const nama = r['Nama'] + (r['Pemilik'] ? ' (' + r['Pemilik'] + ')' : '');
+    const mulai = new Date(Date.parse(habis) - HARI_MULAI_URUS * 864e5).toISOString().slice(0, 10);
+    // Notifikasi dihitung dalam menit sebelum tengah malam: pukul 09.00, sehari dan seminggu sebelumnya.
+    acara[r['ID'] + '|habis'] = { judul: nama + ' habis hari ini', tanggal: habis, lewat: sisa < 0, notifikasi: [900, 9540] };
+    acara[r['ID'] + '|urus'] = { judul: 'Mulai urus ' + nama, tanggal: mulai, lewat: sisa < HARI_MULAI_URUS, notifikasi: [900] };
+  });
+  return acara;
+}
+
+function kalender_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('KALENDER');
+  const lama = id && CalendarApp.getCalendarById(id);
+  if (lama) return lama;
+  const baru = CalendarApp.createCalendar(NAMA_KALENDER, { timeZone: Session.getScriptTimeZone(), summary: 'Masa berlaku dokumen keluarga' });
+  props.setProperty('KALENDER', baru.getId());
+  return baru;
+}
+
+function tanggal_(iso) {
+  const t = iso.split('-');
+  return new Date(Number(t[0]), t[1] - 1, Number(t[2]));
+}
+
+function jeda_() { Utilities.sleep(150); } // Google membatasi perubahan kalender yang terlalu cepat
 
 /* ---------- Pintu masuk aplikasi ---------- */
 

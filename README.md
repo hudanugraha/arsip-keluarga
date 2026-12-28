@@ -11,6 +11,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Kategori, pencarian, dan saringan menurut pemilik.
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
 - Pengingat lewat email, dikirim otomatis dari akun Gmail Anda sendiri.
+- Sinkron ke Google Kalender, jadi pengingat muncul sebagai notifikasi di HP.
 - Profil dan avatar untuk setiap anggota keluarga.
 - Tujuh tema, termasuk mode gelap.
 - Ikon dan avatar yang bergerak. Bisa dimatikan di menu Akun.
@@ -82,6 +83,18 @@ Skrip memeriksa dokumen setiap hari sekitar pukul 07.00 dan mengirim email saat 
 - File tidak dilampirkan. Email hanya berisi nama dokumen, pemilik, dan tanggalnya.
 
 Untuk mengubah jadwalnya, ganti `HARI_PENGINGAT` dan `JAM_PENGINGAT` di `Kode.gs`, simpan, lalu klik **Aktifkan pengingat email** lagi. Jika memakai alamat web sendiri, ganti juga `ALAMAT_APLIKASI`.
+
+## Sinkron ke Google Kalender (opsional)
+
+1. Di spreadsheet, klik **Arsip Keluarga > Aktifkan Google Kalender**.
+2. Beri izin. Jika ada daftar izin yang bisa dicentang, centang semuanya. Jika pesan "Google Kalender aktif" belum muncul, klik menunya sekali lagi.
+3. Buka [calendar.google.com](https://calendar.google.com) dan bagikan kalender **Arsip Keluarga** ke anggota keluarga dengan izin melihat semua detail acara.
+
+Setiap dokumen yang punya **Berlaku Sampai** mendapat acara **Mulai urus** 30 hari sebelumnya dan acara di hari terakhirnya. Kalender dicocokkan dengan arsip setiap hari sekitar pukul 07.00. Untuk memperbaruinya saat itu juga, klik **Perbarui kalender sekarang**.
+
+- Sinkronnya satu arah. Ubah tanggal lewat aplikasi, bukan di kalender.
+- Dokumen dalam kategori yang *Tampil Untuk*-nya `Pemilik` tidak dimasukkan, karena kalendernya dibagikan.
+- Notifikasi bawaan hanya berlaku untuk pemilik arsip. Anggota lain mengatur notifikasi kalender itu di akunnya masing-masing.
 
 ## Menyalin dokumen dari link Google Drive
 
