@@ -9,6 +9,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Potong dan luruskan foto dokumen yang miring sebelum disimpan.
 - Riwayat versi: STNK atau SIM yang lama tetap bisa dibuka setelah diperbarui.
 - Terbuka seketika. Daftar dan dokumen yang pernah dibuka disimpan di perangkat.
+- Gambar kecil di daftar dokumen, dengan tampilan daftar atau kotak. Bisa disamarkan di tempat umum.
 - Pratinjau PDF dan foto di dalam aplikasi, tanpa mengunduh.
 - Bagikan file langsung ke WhatsApp, email, dan aplikasi lain.
 - Kategori, pencarian, dan saringan menurut pemilik.

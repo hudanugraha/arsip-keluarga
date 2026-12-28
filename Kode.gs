@@ -3,7 +3,7 @@
  * Tempel seluruh isi file ini di spreadsheet kosong: Ekstensi > Apps Script.
  */
 
-const VERSI = 8; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
+const VERSI = 9; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
 
 const SKEMA = {
   Dokumen: ['ID', 'Nama', 'Kategori', 'Pemilik', 'Tanggal Terbit', 'Berlaku Sampai', 'Lokasi Asli',
@@ -455,7 +455,7 @@ function doPost(e) {
     const kode = PropertiesService.getScriptProperties().getProperty('KODE');
     if (!kode) throw new Error('Spreadsheet belum disiapkan. Jalankan menu Arsip Keluarga > Siapkan.');
     if (String(minta.kode || '').trim().toUpperCase() !== kode) throw new Error('Kode keluarga salah.');
-    const aksi = { muat: muat_, simpan: simpan_, hapus: hapus_, file: file_, tambahAnggota: tambahAnggota_, avatar: avatar_, hapusVersi: hapusVersi_ };
+    const aksi = { muat: muat_, simpan: simpan_, hapus: hapus_, file: file_, tambahAnggota: tambahAnggota_, avatar: avatar_, hapusVersi: hapusVersi_, cuplikan: cuplikan_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, minta.aksi)) throw new Error('Perintah tidak dikenal.');
     hasil = { ok: true, data: aksi[minta.aksi](minta.data || {}) };
   } catch (err) {
@@ -605,6 +605,19 @@ function file_(data) {
   if (!dok || !dok['ID File']) throw new Error('Dokumen ini tidak punya file.');
   const blob = DriveApp.getFileById(dok['ID File']).getBlob();
   return { nama: dok['Nama File'], jenis: blob.getContentType(), isi: Utilities.base64Encode(blob.getBytes()) };
+}
+
+// Gambar kecil dokumen, dibuat oleh Google Drive. Isinya kosong bila Drive belum atau tidak bisa membuatnya.
+function cuplikan_(data) {
+  const id = (Array.isArray(data.id) ? data.id : []).slice(0, 10).map(String);
+  return baca_('Dokumen').filter(r => r['ID File'] && id.indexOf(r['ID']) >= 0).map(r => {
+    const d = { id: r['ID'], cap: r['ID File'].slice(-12), isi: '' };
+    try {
+      const gambar = DriveApp.getFileById(r['ID File']).getThumbnail();
+      if (gambar) { d.jenis = gambar.getContentType(); d.isi = Utilities.base64Encode(gambar.getBytes()); }
+    } catch (err) { /* aplikasi menampilkan ikon */ }
+    return d;
+  });
 }
 
 function tambahAnggota_(data) {
