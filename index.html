@@ -128,6 +128,17 @@ nav .add{width:56px;height:56px;min-width:0;border-radius:18px;background:var(--
 .kotak .cup+span,.cepat .cup+span{padding:0 4px;min-width:0}
 .kotak b{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .kotak .badge{position:absolute;top:14px;right:14px}
+.grup{background:var(--card);border-radius:18px}
+.grup summary{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 16px;cursor:pointer;list-style:none;border-radius:18px;-webkit-tap-highlight-color:transparent}
+.grup summary::-webkit-details-marker{display:none}
+.grup summary>span:not(.av,.badge){flex:1;min-width:0}
+.grup summary b{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.grup summary>svg:last-child{transition:transform .2s;color:var(--soft)}
+.grup[open] summary>svg:last-child{transform:rotate(90deg)}
+.grup .list{border-top:1px solid var(--hair);border-radius:0 0 18px 18px}
+.grup .kotak{padding:0 8px 12px;gap:4px}
+.rumah{background:var(--green);color:var(--onmain)}
+@media(prefers-reduced-motion:reduce){.grup summary>svg:last-child{transition:none}}
 .cepat{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none}
 .cepat button{flex:none;width:148px}
 .cepat b{display:block;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
@@ -201,6 +212,7 @@ const PATH = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   mata: '<path d="M2 12q10-14 20 0-10 14-20 0z"/><circle cx="12" cy="12" r="3"/>', tutupMata: '<path d="M2 12q10-14 20 0-10 14-20 0zM4 4l16 16"/>',
   daftar: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>', kotak: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  lanjut: '<path d="M9 5l7 7-7 7"/>',
   share: '<path d="M12 15V4M8 7l4-4 4 4M6 11H5v10h14V11h-1"/>', unduh: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', besar: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', minus: '<path d="M5 12h14"/>',
   camera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>',
   'identitas & keluarga': '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.600 5.400-1.600 6 0M15 10h3M15 14h3"/>',
@@ -769,12 +781,27 @@ async function progres(form, btn, kerja) {
 addEventListener('beforeunload', e => { if (menyimpan) e.preventDefault(); });
 
 /* ---------- Tampilan ---------- */
-const baris = d => `<button class="doc" data-ke="dok|${esc(d.id)}">${cup(d)}<span class="t"><b>${esc(d.Nama)}</b><span class="soft">${esc(d.Pemilik || 'Tanpa pemilik')}${d['Lokasi Asli'] ? ' · ' + esc(d['Lokasi Asli']) : ''}</span>${badge(d) && `<br>${badge(d)}`}</span></button>`;
-const kartu = d => `<button data-ke="dok|${esc(d.id)}">${cup(d)}<span><b>${esc(d.Nama)}</b><span class="soft">${esc(d.Pemilik || 'Tanpa pemilik')}</span></span>${badge(d)}</button>`;
+// Di dalam kelompok, nama pemilik tidak perlu diulang di setiap dokumen.
+const ket = (d, kelompok) => esc(kelompok ? d['Lokasi Asli'] || '' : (d.Pemilik || 'Tanpa pemilik') + (d['Lokasi Asli'] ? ' · ' + d['Lokasi Asli'] : ''));
+const baris = (d, kelompok) => `<button class="doc" data-ke="dok|${esc(d.id)}">${cup(d)}<span class="t"><b>${esc(d.Nama)}</b><span class="soft">${ket(d, kelompok)}</span>${badge(d) && `<br>${badge(d)}`}</span></button>`;
+const kartu = d => `<button data-ke="dok|${esc(d.id)}">${cup(d)}<span><b>${esc(d.Nama)}</b><span class="soft">${ket(d, true)}</span></span>${badge(d)}</button>`;
+// Isi kategori dibagi per pemilik: Keluarga paling atas, lalu anggota sesuai urutan di sheet Anggota.
+const grup = JSON.parse(bacaLokal('arsip.grup') || '{}'); // kelompok yang pernah dibuka atau ditutup di perangkat ini
+function perPemilik(kategori, dokumen) {
+  const nama = ['Keluarga', ...S.data.anggota], ada = [...new Set(dokumen.map(d => d.Pemilik))];
+  const urutan = [...nama.filter(n => ada.includes(n)), ...ada.filter(n => n && !nama.includes(n)).sort((a, b) => a.localeCompare(b, 'id')), ...(ada.includes('') ? [''] : [])];
+  return urutan.map((n, i) => {
+    const isi = dokumen.filter(d => d.Pemilik === n), kunci = kategori + '|' + n, buka = urutan.length === 1 || (grup[kunci] ?? i === 0);
+    const dekat = isi.filter(d => badge(d)).sort((a, b) => sisaHari(a) - sisaHari(b))[0];
+    const gambar = n === 'Keluarga' ? `<span class="av rumah" style="width:44px;height:44px" aria-hidden="true">${ikon('home', 24)}</span>` : n ? wajah(n, 44) : `<span class="av" style="width:44px;height:44px;background:#66756F" aria-hidden="true">?</span>`;
+    return `<details class="grup" data-grup="${esc(kunci)}" ${buka ? 'open' : ''}><summary>${gambar}<span><b>${esc(n || 'Tanpa pemilik')}</b><span class="soft">${isi.length} dokumen</span></span>${dekat ? badge(dekat) : ''}${ikon('lanjut', 20)}</summary>${modeKotak() ? `<div class="kotak">${isi.map(kartu).join('')}</div>` : `<div class="list">${isi.map(d => baris(d, true)).join('')}</div>`}</details>`;
+  }).join('');
+}
+function ingatGrup(kunci, buka) { grup[kunci] = buka; simpanLokal('arsip.grup', JSON.stringify(grup)); }
 const samar = () => document.documentElement.dataset.samar === 'ya';
 const tombolSamar = () => `<button data-aksi="samar" aria-label="Samarkan gambar dokumen" aria-pressed="${samar()}">${ikon(samar() ? 'tutupMata' : 'mata', 20)}</button>`;
 const modeKotak = () => bacaLokal('arsip.tampilan') === 'kotak' || S.kotak === true;
-const daftar = (a, kosong) => a.length ? `<div class="list">${a.map(baris).join('')}</div>` : `<div class="card empty">${kosong}</div>`;
+const daftar = (a, kosong) => a.length ? `<div class="list">${a.map(d => baris(d)).join('')}</div>` : `<div class="card empty">${kosong}</div>`;
 const kepala = t => `<div class="row" style="justify-content:flex-start;gap:4px"><button class="icon back" data-aksi="kembali" aria-label="Kembali">${ikon('back', 24)}</button><h1 style="font-size:22px">${esc(t)}</h1></div>`;
 const urut = a => [...a].sort((x, y) => x.Nama.localeCompare(y.Nama, 'id'));
 
@@ -800,7 +827,7 @@ const V = {
   },
 
   kategori: n => { const a = urut(saring().filter(d => kategoriDok(d) === n)); return `<div class="row sticky">${kepala(n)}<button class="btn" data-ke="tambah|${esc(n)}">${ikon('plus', 20)}Tambah</button></div>` + (S.pemilik ? `<p class="soft">Hanya milik ${esc(S.pemilik)}</p>` : '') + (pribadi(n) ? `<p class="soft">Kategori ini hanya menampilkan dokumen ${esc(S.profil)} dan Keluarga.</p>` : '') + (a.length ? `<div class="row"><span class="soft">${a.length} dokumen</span><div class="alat-daftar">${tombolSamar()}<button data-tampilan="daftar" aria-label="Tampilan daftar" aria-pressed="${!modeKotak()}">${ikon('daftar', 20)}</button><button data-tampilan="kotak" aria-label="Tampilan kotak" aria-pressed="${modeKotak()}">${ikon('kotak', 20)}</button></div></div>` : '')
-    + (a.length && modeKotak() ? `<div class="kotak">${a.map(kartu).join('')}</div>` : daftar(a, 'Belum ada dokumen di sini.')); },
+    + (a.length ? perPemilik(n, a) : daftar(a, 'Belum ada dokumen di sini.')); },
 
   dok: id => {
     const d = S.data.dokumen.find(x => x.id === id); if (!d) return kepala('Dokumen') + '<div class="card empty">Dokumen ini sudah dihapus.</div>';
@@ -975,6 +1002,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'cari') { S.cari = e.target.value; $('#hasil').innerHTML = hasil(); } });
 
+document.addEventListener('click', e => { // sebelum <details> berubah, jadi keadaan barunya kebalikan dari sekarang
+  const g = e.target.closest('summary')?.parentElement; if (g?.dataset.grup) ingatGrup(g.dataset.grup, !g.open);
+});
 document.addEventListener('change', e => {
   if (e.target.id !== 'gerak') return;
   document.documentElement.dataset.gerak = e.target.checked ? 'nyala' : 'mati'; simpanLokal('arsip.gerak', document.documentElement.dataset.gerak);
@@ -1057,6 +1087,7 @@ document.addEventListener('submit', async e => {
       if (d.riwayatBaru) S.data.riwayat = (S.data.riwayat || []).filter(x => x.id !== d.riwayatBaru.id).concat(d.riwayatBaru);
       delete d.riwayatBaru; simpanDaftar();
       S.data.dokumen = S.data.dokumen.filter(x => x.id !== d.id).concat(d);
+      ingatGrup(kategoriDok(d) + '|' + d.Pemilik, true); // kelompok tempat dokumen ini berada ikut terbuka
       const tampak = terlihat().some(x => x.id === d.id);
       if (!f.isConnected) { if (!['tambah', 'ubah', 'perbarui'].includes(S.rute[0])) tampil(); return toast(`${d.Nama} tersimpan`); }
       if (S.pemilik && S.pemilik !== d.Pemilik) S.pemilik = ''; // supaya dokumen yang baru disimpan tidak tersaring
