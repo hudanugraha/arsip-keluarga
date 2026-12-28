@@ -10,6 +10,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Bagikan file langsung ke WhatsApp, email, dan aplikasi lain.
 - Kategori, pencarian, dan saringan menurut pemilik.
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
+- Pengingat lewat email, dikirim otomatis dari akun Gmail Anda sendiri.
 - Profil dan avatar untuk setiap anggota keluarga.
 - Tujuh tema, termasuk mode gelap.
 - Ikon dan avatar yang bergerak. Bisa dimatikan di menu Akun.
@@ -67,6 +68,21 @@ Di perangkat lain, ulangi langkah 4 dengan link dan kode yang sama.
 - **Android (Chrome):** menu titik tiga > **Tambahkan ke layar utama**.
 - **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**.
 
+## Pengingat lewat email (opsional)
+
+1. Di spreadsheet, klik **Arsip Keluarga > Aktifkan pengingat email**.
+2. Beri izin. Jika ada daftar izin yang bisa dicentang, centang semuanya. Jika pesan "Pengingat email aktif" belum muncul, klik menunya sekali lagi.
+3. Isi alamat email di sheet **Anggota**, kolom **Email**.
+4. Klik **Arsip Keluarga > Kirim email percobaan** dan periksa kotak masuk Anda.
+
+Skrip memeriksa dokumen setiap hari sekitar pukul 07.00 dan mengirim email saat tersisa 90, 30, dan 7 hari, serta pada hari terakhir. Hanya dokumen yang **Berlaku Sampai**-nya diisi yang diingatkan.
+
+- Dokumen milik seseorang dikirim ke emailnya. Dokumen **Keluarga** dikirim ke semua anggota.
+- Anggota yang emailnya kosong diwakili oleh akun pemilik arsip.
+- File tidak dilampirkan. Email hanya berisi nama dokumen, pemilik, dan tanggalnya.
+
+Untuk mengubah jadwalnya, ganti `HARI_PENGINGAT` dan `JAM_PENGINGAT` di `Kode.gs`, simpan, lalu klik **Aktifkan pengingat email** lagi. Jika memakai alamat web sendiri, ganti juga `ALAMAT_APLIKASI`.
+
 ## Menyalin dokumen dari link Google Drive
 
 Tempel link file di form **Tambah dokumen**. Jika file ada di akun Google lain, bagikan dulu sebagai **Pelihat** ke akun pemilik arsip. Setelah tersalin, aksesnya boleh dicabut. File asli tidak berubah.
@@ -78,15 +94,16 @@ Jenis file yang didukung adalah PDF, foto, Word, dan Excel, maksimal 15 MB. Goog
 Ubah langsung di spreadsheet:
 
 - **Sheet Kategori:** kolom *Tampil Untuk* diisi `Semua`, atau `Pemilik` agar dokumen hanya tampil di profil pemiliknya.
-- **Sheet Anggota:** daftar nama anggota.
+- **Sheet Anggota:** nama anggota dan alamat email untuk pengingat.
 
-Jangan mengubah kolom ID, ID File, dan Avatar. Hapus dokumen lewat aplikasi, bukan langsung dari Drive.
+Jangan mengubah kolom ID, ID File, Avatar, dan Pengingat Terkirim. Hapus dokumen lewat aplikasi, bukan langsung dari Drive.
 
 ## Memperbarui skrip
 
 1. Ganti seluruh isi editor Apps Script dengan `Kode.gs` yang terbaru, lalu simpan.
-2. Buka **Deploy > Kelola deployment** dan klik ikon pensil.
-3. Pada **Versi**, pilih **Versi baru**, lalu klik **Deploy**.
+2. Muat ulang spreadsheet. Jika memakai menu baru yang meminta izin, beri izinnya dulu sebelum deploy.
+3. Buka **Deploy > Kelola deployment** dan klik ikon pensil.
+4. Pada **Versi**, pilih **Versi baru**, lalu klik **Deploy**.
 
 Jangan memilih **Deployment baru**, karena link `/exec` akan berubah.
 

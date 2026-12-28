@@ -3,12 +3,12 @@
  * Tempel seluruh isi file ini di spreadsheet kosong: Ekstensi > Apps Script.
  */
 
-const VERSI = 4; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
+const VERSI = 5; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
 
 const SKEMA = {
   Dokumen: ['ID', 'Nama', 'Kategori', 'Pemilik', 'Tanggal Terbit', 'Berlaku Sampai', 'Lokasi Asli',
-    'Tag', 'Catatan', 'Nama File', 'Link File', 'ID File', 'Dibuat', 'Diubah', 'Link Luar'],
-  Anggota: ['Nama', 'Avatar'],
+    'Tag', 'Catatan', 'Nama File', 'Link File', 'ID File', 'Dibuat', 'Diubah', 'Link Luar', 'Pengingat Terkirim'],
+  Anggota: ['Nama', 'Avatar', 'Email'],
   Kategori: ['Nama', 'Tampil Untuk'],
 };
 
@@ -35,6 +35,11 @@ const JENIS_LINK = Object.assign({
 const JENIS_GOOGLE = ['document', 'spreadsheet', 'presentation'].map(j => 'application/vnd.google-apps.' + j);
 const LINK_DRIVE = /^https:\/\/(drive|docs)\.google\.com\//i;
 
+// Pengingat email: berapa hari sebelum masa berlaku habis, dan jam kirimnya.
+const HARI_PENGINGAT = [90, 30, 7, 0];
+const JAM_PENGINGAT = 7;
+const ALAMAT_APLIKASI = 'https://hudanugraha.github.io/arsip-keluarga/'; // ganti bila memakai alamat sendiri
+
 /* ---------- Menu di spreadsheet ---------- */
 
 function onOpen() {
@@ -42,6 +47,10 @@ function onOpen() {
     .addItem('Siapkan', 'siapkan')
     .addItem('Lihat kode keluarga', 'lihatKode')
     .addItem('Ganti kode keluarga', 'gantiKode')
+    .addSeparator()
+    .addItem('Aktifkan pengingat email', 'aktifkanPengingat')
+    .addItem('Kirim email percobaan', 'kirimPercobaan')
+    .addItem('Matikan pengingat email', 'matikanPengingat')
     .addToUi();
 }
 
@@ -68,6 +77,120 @@ function gantiKode() {
 
 function kodeBaru_() {
   return Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase().match(/.{4}/g).join('-');
+}
+
+/* ---------- Pengingat email ---------- */
+
+function aktifkanPengingat() {
+  const ui = SpreadsheetApp.getUi();
+  if (!PropertiesService.getScriptProperties().getProperty('SPREADSHEET')) return ui.alert('Jalankan menu "Siapkan" dulu.');
+  tabel_('Dokumen'); tabel_('Anggota'); // menambahkan kolom baru bila belum ada
+  hapusJadwal_();
+  ScriptApp.newTrigger('kirimPengingat').timeBased().everyDays(1).atHour(JAM_PENGINGAT).inTimezone(Session.getScriptTimeZone()).create();
+  ui.alert('Pengingat email aktif.\n\nSkrip memeriksa dokumen setiap hari sekitar pukul ' + JAM_PENGINGAT + '.00 (' + Session.getScriptTimeZone() + ').\n\nIsi alamat email di sheet Anggota, kolom Email. Anggota tanpa email diwakili oleh ' + pemilikArsip_() + '.');
+}
+
+function matikanPengingat() {
+  hapusJadwal_();
+  SpreadsheetApp.getUi().alert('Pengingat email sudah dimatikan.');
+}
+
+function hapusJadwal_() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'kirimPengingat').forEach(t => ScriptApp.deleteTrigger(t));
+}
+
+// Dikirim hanya ke pemilik arsip, dan tidak dicatat sebagai pengingat yang sudah terkirim.
+function kirimPercobaan() {
+  const dekat = baca_('Dokumen').filter(r => r['ID'] && r['Nama']).map(r => ({ dok: r, sisa: sisaHari_(r['Berlaku Sampai']) }))
+    .filter(x => x.sisa !== null && x.sisa >= 0 && x.sisa <= HARI_PENGINGAT[0]);
+  const alamat = baca_('Anggota').filter(r => r['Nama']).map(r => r['Nama'] + ': ' + (emailSah_(r['Email']) || 'belum diisi, diwakili pemilik arsip'));
+  surat_(pemilikArsip_(), 'Percobaan pengingat Arsip Keluarga', 'Email percobaan berhasil', dekat, ['Penerima pengingat:'].concat(alamat));
+  SpreadsheetApp.getUi().alert('Email percobaan dikirim ke ' + pemilikArsip_() + '. Periksa juga folder Spam.');
+}
+
+// Dijalankan otomatis setiap hari oleh Google.
+function kirimPengingat() {
+  const kiriman = {}, selesai = [];
+  baca_('Dokumen').filter(r => r['ID'] && r['Nama']).forEach(r => {
+    const sisa = sisaHari_(r['Berlaku Sampai']);
+    if (sisa === null || sisa < 0) return;
+    const tahap = HARI_PENGINGAT.filter(h => h >= sisa).pop();
+    if (tahap === undefined) return;
+    // Catatan berisi "tanggal|tahap". Bila tanggalnya diperpanjang, hitungannya mulai lagi.
+    const [tanggal, terakhir] = r['Pengingat Terkirim'].split('|');
+    if (tanggal === keISO_(r['Berlaku Sampai']) && Number(terakhir) <= tahap) return;
+    const tujuan = penerima_(r['Pemilik']);
+    tujuan.forEach(email => { (kiriman[email] = kiriman[email] || []).push({ dok: r, sisa: sisa }); });
+    selesai.push({ id: r['ID'], catatan: keISO_(r['Berlaku Sampai']) + '|' + tahap, tujuan: tujuan });
+  });
+
+  const gagal = [];
+  Object.keys(kiriman).forEach(email => {
+    const isi = kiriman[email], judul = isi.length + ' dokumen perlu diperpanjang';
+    try {
+      surat_(email, judul, judul, isi, []);
+    } catch (err) {
+      try { surat_(pemilikArsip_(), judul, judul, isi, ['Email ini tidak bisa dikirim ke ' + email + '. Periksa alamatnya di sheet Anggota.']); }
+      catch (err2) { gagal.push(email); }
+    }
+  });
+
+  const terkirim = selesai.filter(s => !s.tujuan.some(t => gagal.indexOf(t) >= 0));
+  if (terkirim.length) denganKunci_(() => {
+    const baris = baca_('Dokumen'); // dibaca ulang, karena baris bisa bergeser selama email dikirim
+    terkirim.forEach(s => {
+      const r = baris.find(x => x['ID'] === s.id);
+      if (r) tulis_('Dokumen', Object.assign({}, r, { 'Pengingat Terkirim': s.catatan }), r._baris);
+    });
+  });
+  if (gagal.length) throw new Error('Email tidak terkirim. Dicoba lagi besok.'); // Google memberi tahu pemilik skrip
+}
+
+function penerima_(pemilik) {
+  const anggota = baca_('Anggota').filter(r => r['Nama']);
+  const dituju = pemilik === 'Keluarga' ? anggota : anggota.filter(r => r['Nama'] === pemilik);
+  const email = dituju.map(r => emailSah_(r['Email']) || pemilikArsip_());
+  return email.length ? email.filter((e, i) => email.indexOf(e) === i) : [pemilikArsip_()];
+}
+
+function emailSah_(e) {
+  e = String(e || '').trim().toLowerCase();
+  return /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e) ? e : '';
+}
+
+function pemilikArsip_() {
+  return Session.getEffectiveUser().getEmail().toLowerCase();
+}
+
+function keISO_(v) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v || '');
+  return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
+}
+
+function sisaHari_(v) {
+  const iso = keISO_(v);
+  if (!iso) return null;
+  const hariIni = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return Math.round((Date.parse(iso) - Date.parse(hariIni)) / 864e5);
+}
+
+function surat_(tujuan, subjek, judul, isi, catatan) {
+  const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const aman = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const daftar = isi.slice().sort((a, b) => a.sisa - b.sisa).map(x => {
+    const t = keISO_(x.dok['Berlaku Sampai']).split('-');
+    return { nama: x.dok['Nama'] + (x.dok['Pemilik'] ? ' (' + x.dok['Pemilik'] + ')' : ''), sisa: x.sisa ? x.sisa + ' hari lagi' : 'Hari ini', tanggal: Number(t[2]) + ' ' + bulan[t[1] - 1] + ' ' + t[0] };
+  });
+  if (!daftar.length) catatan = ['Tidak ada dokumen yang habis dalam ' + HARI_PENGINGAT[0] + ' hari.'].concat(catatan);
+  MailApp.sendEmail({
+    to: tujuan, subject: subjek, name: 'Arsip Keluarga',
+    body: [judul, ''].concat(daftar.map(d => d.nama + ': ' + d.sisa + ', ' + d.tanggal), '', catatan, '', 'Buka aplikasi: ' + ALAMAT_APLIKASI).join('\n'),
+    htmlBody: '<div style="font-family:Arial,sans-serif;color:#12302B;max-width:520px"><h2 style="font-size:20px">' + aman(judul) + '</h2><table style="width:100%;border-collapse:collapse">'
+      + daftar.map(d => '<tr><td style="padding:12px 0;border-bottom:1px solid #D5E0DD"><b>' + aman(d.nama) + '</b><br><span style="color:#4A625D">Berlaku sampai ' + d.tanggal + '</span></td><td style="padding:12px 0;border-bottom:1px solid #D5E0DD;text-align:right;white-space:nowrap"><b>' + d.sisa + '</b></td></tr>').join('')
+      + '</table>' + catatan.map(c => '<p style="margin:12px 0 0">' + aman(c) + '</p>').join('')
+      + '<p style="margin:24px 0"><a href="' + ALAMAT_APLIKASI + '" style="background:#0B6B5B;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Buka aplikasi</a></p></div>',
+  });
 }
 
 /* ---------- Pintu masuk aplikasi ---------- */
