@@ -39,9 +39,41 @@ svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:roun
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 17px;border-radius:22px;background:var(--chip);font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
-.warn{background:var(--amber);color:var(--onamber);border-radius:18px;padding:8px 16px 10px}
-.warn h2{font-size:15px;padding:6px 0}
-.warn button{width:100%;min-height:36px;padding:0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+.warn{position:relative;overflow:hidden;border-radius:22px;padding:16px;color:#331600;background:#FFB03A;box-shadow:0 2px 4px #7a34002e,0 10px 26px #d9730042;isolation:isolate}
+.warn::before{content:'';position:absolute;z-index:-2;inset:0 -100% 0 0;background:linear-gradient(100deg,#FFD35C,#FF9F4A 25%,#FFC24D 50%,#FF9F4A 75%,#FFD35C);animation:w-latar 7s linear infinite}
+.warn::after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(105deg,transparent 42%,#ffffff80 50%,transparent 58%);transform:translateX(-100%);animation:w-kilau 4.5s ease-in-out infinite}
+.warn>i{position:absolute;z-index:-1;bottom:-30px;border-radius:50%;background:#ffffff4d;animation:w-naik 7s linear infinite}
+.warn>i:nth-of-type(1){left:8%;width:22px;height:22px}.warn>i:nth-of-type(2){left:38%;width:34px;height:34px;animation-duration:9s;animation-delay:-4s}.warn>i:nth-of-type(3){left:64%;width:16px;height:16px;animation-duration:6s;animation-delay:-2s}.warn>i:nth-of-type(4){left:84%;width:28px;height:28px;animation-duration:8s;animation-delay:-6s}
+.warn .atas{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.warn h2{font-size:18px;line-height:1.25}.warn .atas p{font-size:13px;font-weight:500}
+.genta{position:relative;width:52px;height:52px;border-radius:50%;background:#fff;color:#C24A00;display:grid;place-items:center;flex:none}
+.genta::before,.genta::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid #fff;animation:w-denyut 2.4s ease-out infinite}.genta::after{animation-delay:1.2s}
+.genta svg{transform-origin:50% 10%;animation:g-lonceng 2.4s ease-in-out infinite}
+.warn button{width:100%;min-height:58px;padding:9px 12px;margin-top:8px;border-radius:14px;background:#fffffff0;display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;text-align:left;transition:transform .15s}
+.warn button:active{transform:scale(.98)}
+.warn button b{font-size:15px;overflow-wrap:anywhere}.warn button small{font-size:13px;color:#6B4522;font-weight:500}
+.warn .sisa{border-radius:9px;padding:5px 10px;font-size:13px;font-weight:700;background:#FFE1B0;color:#6B2A00;white-space:nowrap}
+.warn .lewat .sisa{background:#A3261B;color:#fff;animation:w-detak 1.6s ease-in-out infinite}
+.warn .ukur{grid-column:1/-1;height:6px;border-radius:3px;background:#F3DFC6;overflow:hidden}
+.warn .ukur span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#F28A1E,#C93A1B);transform-origin:left;animation:w-isi 1s cubic-bezier(.2,.8,.2,1)}
+.warn .semua{display:block;min-height:44px;background:#331600;color:#fff;font-weight:700;text-align:center}
+@keyframes w-latar{to{transform:translateX(-50%)}}@keyframes w-kilau{0%,45%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+@keyframes w-naik{0%{transform:translateY(0)}100%{transform:translateY(-420px)}}@keyframes w-denyut{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.65);opacity:0}}
+@keyframes w-detak{0%,100%{transform:none}50%{transform:scale(1.07)}}@keyframes w-isi{from{transform:scaleX(0)}}
+.hak{display:flex;align-items:center;gap:12px;background:var(--chip);border-radius:16px;padding:14px 16px;font-size:14px;font-weight:500}
+/* Perpindahan halaman: menu dan pesan diam, isinya bergeser */
+nav{view-transition-name:menu}#toast{view-transition-name:pesan}
+::view-transition{background:var(--ground)}
+::view-transition-group(menu),::view-transition-group(pesan){z-index:5}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:.32s cubic-bezier(.25,.8,.25,1) both}
+[data-arah=maju]::view-transition-old(root){animation-name:h-kiri}[data-arah=maju]::view-transition-new(root){animation-name:h-dari-kanan}
+[data-arah=mundur]::view-transition-old(root){animation-name:h-kanan;z-index:1}[data-arah=mundur]::view-transition-new(root){animation-name:h-dari-kiri}
+[data-arah=naik]::view-transition-old(root){animation-name:h-redup}[data-arah=naik]::view-transition-new(root){animation-name:h-dari-bawah}
+[data-arah=turun]::view-transition-old(root){animation-name:h-bawah;z-index:1}[data-arah=turun]::view-transition-new(root){animation-name:h-terang}
+@keyframes h-kiri{to{transform:translateX(-30%);opacity:.4}}@keyframes h-dari-kanan{from{transform:translateX(100%)}}
+@keyframes h-kanan{to{transform:translateX(100%)}}@keyframes h-dari-kiri{from{transform:translateX(-30%);opacity:.4}}
+@keyframes h-redup{to{transform:scale(.95);opacity:.4}}@keyframes h-dari-bawah{from{transform:translateY(100%)}}
+@keyframes h-bawah{to{transform:translateY(100%)}}@keyframes h-terang{from{transform:scale(.95);opacity:.4}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .cat{background:var(--card);border:1px solid var(--tepi);border-radius:20px;padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--bayang);transition:transform .15s}
 .cat>span:last-child{padding:12px 14px 14px}
@@ -177,13 +209,13 @@ img.av{animation:a-foto 5s ease-in-out infinite}
 @keyframes a-kedip{0%,90%,100%{transform:none}94%{transform:scaleY(.08)}}
 @keyframes a-kuping{0%,60%,85%,100%{transform:none}66%{transform:rotate(-13deg)}72%{transform:rotate(7deg)}78%{transform:rotate(-8deg)}}
 @keyframes a-foto{0%,45%,100%{transform:none}12%{transform:rotate(-5deg)}24%{transform:rotate(5deg) scale(1.03)}35%{transform:rotate(-2deg)}}
-[data-gerak=mati] :is(.cico svg,.av,.av *,.lonceng svg){animation:none}
+[data-gerak=mati] :is(.cico svg,.av,.av *,.lonceng svg,.warn>i,.genta svg,.sisa,.ukur span),[data-gerak=mati] :is(.warn,.genta)::before,[data-gerak=mati] :is(.warn,.genta)::after{animation:none}
 .saklar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
 .saklar input{appearance:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
 .saklar input::before{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .2s}
 .saklar input:checked{background:var(--green)}.saklar input:checked::before{transform:translateX(20px)}
 @keyframes putar{to{transform:rotate(1turn)}}@keyframes kilau{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.cico svg,.av,.av *,.lonceng svg{animation:none!important}.btn.maju::after{content:none}#tirai i{animation-duration:3s}}
+@media(prefers-reduced-motion:reduce){.warn>i,.warn::before,.warn::after,.genta svg,.genta::before,.genta::after,.sisa,.ukur span,.cico svg,.av,.av *,.lonceng svg{animation:none!important}.btn.maju::after{content:none}#tirai i{animation-duration:3s}}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:14px;padding:13px 18px;font-weight:600;z-index:3;width:max-content;max-width:calc(100vw - 40px)}
 </style>
 </head>
@@ -219,6 +251,7 @@ const PATH = {
   daftar: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>', kotak: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   lanjut: '<path d="M9 5l7 7-7 7"/>',
   share: '<path d="M12 15V4M8 7l4-4 4 4M6 11H5v10h14V11h-1"/>', unduh: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', besar: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', minus: '<path d="M5 12h14"/>',
+  kunci: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   camera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>',
   'identitas & keluarga': '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.600 5.400-1.600 6 0M15 10h3M15 14h3"/>',
   'kesehatan': '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>', 'pendidikan': '<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3 2.500 9 2.500 12 0v-5.500"/>',
@@ -354,6 +387,11 @@ addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() 
 const kategoriDok = d => S.data.kategori.some(k => k.nama === d.Kategori) ? d.Kategori : TANPA;
 const pribadi = nama => !!S.data.kategori.find(k => k.nama === nama)?.pribadi;
 const terlihat = () => S.data.dokumen.filter(d => !pribadi(d.Kategori) || d.Pemilik === S.profil || d.Pemilik === 'Keluarga');
+// Dokumen Keluarga boleh diubah semua anggota, selain itu hanya oleh pemiliknya.
+// Pemilik yang tidak ada di daftar anggota tidak mengunci dokumennya, supaya tetap bisa diperbaiki.
+const bolehUbah = d => !d || !S.data.anggota.includes(d.Pemilik) || d.Pemilik === S.profil;
+const pastikanBoleh = d => { if (!bolehUbah(d)) throw new Error(`Hanya ${d.Pemilik} yang bisa mengubah atau menghapus dokumen ini.`); };
+const infoHak = d => `<div class="hak">${ikon('kunci', 22)}<span>Hanya <b>${esc(d.Pemilik)}</b> yang bisa mengubah atau menghapus dokumen ini.</span></div>`;
 const versiDari = (id, data = S.data) => (data.riwayat || []).filter(v => v.dok === id).sort((a, b) => b.disimpan.localeCompare(a.disimpan));
 const segera = () => terlihat().filter(d => { const n = sisaHari(d); return n !== null && n <= 90; }).sort((a, b) => sisaHari(a) - sisaHari(b));
 
@@ -828,7 +866,7 @@ const V = {
     return `<div class="row"><h1 style="flex:1">Dokumen keluarga</h1><button class="icon" style="background:var(--card)" data-aksi="segarkan" aria-label="Muat ulang data">${ikon('refresh', 20)}</button><button class="icon" data-ke="avatar" aria-label="Ganti avatar ${esc(S.profil)}">${wajah(S.profil, 44)}</button></div>
     <label class="search">${ikon('search', 20)}<input id="cari" type="search" aria-label="Cari dokumen" placeholder="Cari nama, tag, atau lokasi" value="${esc(S.cari)}"></label>
     <div class="chips" role="group" aria-label="Saring menurut pemilik"><button class="chip" data-pemilik="" aria-pressed="${!S.pemilik}">Semua</button>${orang.map(a => `<button class="chip" data-pemilik="${esc(a)}" aria-pressed="${S.pemilik === a}">${a === 'Keluarga' ? '' : wajah(a, 30)}${esc(a)}</button>`).join('')}</div>
-    ${s.length ? `<section class="warn"><h2>Perlu diperpanjang</h2>${s.slice(0, 3).map(d => `<button data-ke="dok|${esc(d.id)}"><span>${esc(d.Nama)}${d.Pemilik ? ` (${esc(d.Pemilik)})` : ''}</span><b>${teksSisa(sisaHari(d))}</b></button>`).join('')}</section>` : ''}
+    ${s.length ? peringatan(s) : ''}
     <div id="hasil" style="display:flex;flex-direction:column;gap:12px">${hasil()}</div>`;
   },
 
@@ -842,18 +880,18 @@ const V = {
     ${!d.adaFile && !d['Link Luar'] ? '<p class="soft">Belum ada file untuk dokumen ini.</p>' : ''}
     ${linkAman(d['Link Luar']) ? `<a class="btn ${d.adaFile ? 'alt' : ''}" href="${esc(d['Link Luar'])}" target="_blank" rel="noopener noreferrer">${ikon('link')}${/^https:\/\/(drive|docs)\.google\.com\//i.test(d['Link Luar']) ? 'Buka file asal' : 'Buka link'}</a>` : ''}
     ${versiDari(id).length ? `<section><h2 style="margin-bottom:10px">Riwayat versi</h2><div class="list">${versiDari(id).map(barisVersi).join('')}</div></section>` : ''}
-    <div class="two"><button class="btn alt" data-ke="perbarui|${esc(id)}">Perbarui versi</button><button class="btn alt" data-ke="ubah|${esc(id)}">Ubah</button></div><button class="btn bad" data-aksi="hapus" data-id="${esc(id)}">Hapus dokumen</button>`;
+    ${bolehUbah(d) ? `<div class="two"><button class="btn alt" data-ke="perbarui|${esc(id)}">Perbarui versi</button><button class="btn alt" data-ke="ubah|${esc(id)}">Ubah</button></div><button class="btn bad" data-aksi="hapus" data-id="${esc(id)}">Hapus dokumen</button>` : infoHak(d)}`;
   },
 
   versi: idv => {
     const v = (S.data.riwayat || []).find(x => x.id === idv), d = v && S.data.dokumen.find(x => x.id === v.dok); if (!d) return kepala('Versi lama') + '<div class="card empty">Versi ini sudah dihapus.</div>';
     const isi = [['Tanggal terbit', tanggal(v.terbit)], ['Berlaku sampai', tanggal(v.berlaku)], ['Diganti', tanggal(v.disimpan.slice(0, 10))]].filter(x => x[1]);
     return kepala(d.Nama) + `<div><span class="badge">Versi lama</span></div>` + (v.adaFile ? panelBerkas('v:' + idv) : '<p class="soft">Versi ini tidak punya file.</p>') + `<div class="card"><dl>${isi.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
-    <button class="btn bad" data-aksi="hapusVersi" data-id="${esc(idv)}">Hapus versi ini</button>`;
+    ${bolehUbah(d) ? `<button class="btn bad" data-aksi="hapusVersi" data-id="${esc(idv)}">Hapus versi ini</button>` : infoHak(d)}`;
   },
-  perbarui: id => { const d = S.data.dokumen.find(x => x.id === id); return d ? formVersi(d) : V.dok(id); },
+  perbarui: id => { const d = S.data.dokumen.find(x => x.id === id); return d && bolehUbah(d) ? formVersi(d) : V.dok(id); },
   tambah: k => formDok({ Kategori: k || '', Pemilik: S.pemilik || S.profil }),
-  ubah: id => { const d = S.data.dokumen.find(x => x.id === id); return d ? formDok(d) : V.dok(id); },
+  ubah: id => { const d = S.data.dokumen.find(x => x.id === id); return d && bolehUbah(d) ? formDok(d) : V.dok(id); },
   pengingat: () => `<h1>Pengingat</h1><p class="soft">Dokumen yang sudah lewat atau habis dalam 90 hari.</p>` + daftar(segera(), 'Tidak ada yang perlu diperpanjang.'),
   avatar: () => kepala('Ganti avatar') + `<div id="pratinjau"></div><section class="card"><h2>Pilih gambar</h2><div class="avs">${Object.entries(AVATAR).map(([k, a]) => `<button data-avatar="${k}">${wajah('', 58, k)}${a[0]}</button>`).join('')}</div>
     <button class="btn alt" data-pilih="foto">${ikon('camera')}Unggah foto sendiri</button><input type="file" id="foto" accept="image/*" hidden><button class="btn bad" data-avatar="">Pakai huruf awal nama</button></section>
@@ -866,6 +904,13 @@ const panelBerkas = id => `<div id="lihat"><div id="isi" tabindex="0" role="regi
       <div id="alat" hidden><button class="icon hanya-penuh" data-aksi="kecil" aria-label="Perkecil">${ikon('minus')}</button><button class="icon hanya-penuh" data-aksi="besar" aria-label="Perbesar">${ikon('plus')}</button><button class="icon hanya-kecil" data-aksi="penuh" aria-label="Lihat satu layar penuh">${ikon('besar')}</button><button class="icon hanya-penuh" data-aksi="tutup" aria-label="Tutup layar penuh">${ikon('x')}</button></div></div>
     <div class="two"><button class="btn" data-aksi="bagikan" data-id="${esc(id)}" disabled>${ikon('share')}Bagikan</button><button class="btn alt" data-aksi="unduh" data-id="${esc(id)}" disabled>${ikon('unduh')}Unduh</button></div>`;
 const barisVersi = v => `<button class="doc" data-ke="versi|${esc(v.id)}"><span class="fico" style="background:#66756F">${ikon('file', 20)}</span><span class="t"><b>${v.berlaku ? 'Berlaku sampai ' + esc(tanggal(v.berlaku)) : v.terbit ? 'Terbit ' + esc(tanggal(v.terbit)) : 'Versi lama'}</b><span class="soft">Diganti ${esc(tanggal(v.disimpan.slice(0, 10)))}${v.adaFile ? '' : ' · tanpa file'}</span></span></button>`;
+function peringatan(s) {
+  const lewat = s.filter(d => sisaHari(d) < 0).length, dekat = s.find(d => sisaHari(d) >= 0);
+  const ket = lewat ? `${lewat} sudah lewat masa berlakunya` : `Paling dekat: ${dekat.Nama}, ${teksSisa(sisaHari(dekat)).toLowerCase()}`;
+  return `<section class="warn"><i></i><i></i><i></i><i></i><div class="atas"><span class="genta">${ikon('bell', 28)}</span><div><h2>${s.length} dokumen perlu diperpanjang</h2><p>${esc(ket)}</p></div></div>
+    ${s.slice(0, 3).map(d => { const n = sisaHari(d); return `<button data-ke="dok|${esc(d.id)}" class="${n < 0 ? 'lewat' : ''}"><span><b>${esc(d.Nama)}</b><br><small>${esc(d.Pemilik || 'Tanpa pemilik')}</small></span><span class="sisa">${teksSisa(n)}</span><span class="ukur" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, 100 - n / 90 * 100))}%"></span></span></button>`; }).join('')}
+    ${s.length > 3 ? `<button class="semua" data-ke="pengingat">Lihat semua (${s.length})</button>` : ''}</section>`;
+}
 const linkAman = l => /^https:\/\/\S+$/i.test(l || '');
 const formAnggota = () => `<form class="card" data-form="anggota"><label class="f">Tambah anggota<input name="nama" required maxlength="40" placeholder="Nama panggilan" autocomplete="off"></label><p class="err" role="alert" hidden></p><button class="btn alt">Tambah</button></form>`;
 const saring = () => terlihat().filter(d => !S.pemilik || d.Pemilik === S.pemilik);
@@ -875,6 +920,7 @@ function hasil() {
   const nama = S.data.kategori.map(k => k.nama); if (docs.some(d => kategoriDok(d) === TANPA)) nama.push(TANPA);
   return `<div class="row"><h2>Kategori</h2><span class="soft">${docs.length} dokumen</span></div><div class="grid">${nama.map(n => `<button class="cat" data-ke="kategori|${esc(n)}"><span class="cico" style="--w:${warna(n)};--g:${GERAK[n.toLowerCase()] || 'g-goyang'}">${ikon(n.toLowerCase(), 58)}${ikon(n.toLowerCase()).replace('<svg', '<svg class="gema"')}</span><span><b>${esc(n)}</b><span class="soft">${docs.filter(d => kategoriDok(d) === n).length} dokumen</span></span></button>`).join('')}</div>`;
 }
+const ketHak = p => p === S.profil ? 'Hanya Anda yang bisa mengubah atau menghapus dokumen ini.' : S.data.anggota.includes(p) ? `Setelah disimpan, hanya ${esc(p)} yang bisa mengubah atau menghapusnya.` : 'Semua anggota keluarga bisa mengubah atau menghapus dokumen ini.';
 const pilihBerkas = (judul, d, link) => `<section class="drop"><div><b>${judul}</b><p style="font-size:13px;color:var(--dropsoft)">Beberapa foto digabung menjadi satu PDF.</p></div><div class="thumbs" id="thumbs" hidden></div><p id="petunjukFoto" style="font-size:13px;color:var(--dropsoft)" hidden>Ketuk foto untuk memotongnya lagi.</p>
   <div class="two"><button type="button" class="btn" data-pilih="kamera">${ikon('camera')}Foto</button><button type="button" class="btn alt" data-pilih="berkas">${ikon('file')}Pilih file</button></div>
   <input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="berkas" accept="application/pdf,image/*" multiple hidden>
@@ -895,7 +941,8 @@ function formDok(d) {
   return kepala(d.id ? 'Ubah dokumen' : 'Tambah dokumen') + `<form data-form="dok" data-id="${esc(d.id || '')}">
   ${pilihBerkas(d.adaFile ? 'Ganti file' : 'File dokumen', d, d['Link Luar'])}
   <label class="f">Nama dokumen<input name="Nama" required maxlength="200" value="${esc(d.Nama)}" placeholder="Contoh: Ijazah S1"></label>
-  <div class="two"><label class="f">Kategori<select name="Kategori"><option value="">${TANPA}</option>${ops(S.data.kategori.map(k => k.nama), d.Kategori)}</select></label><label class="f">Pemilik<select name="Pemilik">${ops(orang, d.Pemilik)}</select></label></div>
+  <div class="two"><label class="f">Kategori<select name="Kategori"><option value="">${TANPA}</option>${ops(S.data.kategori.map(k => k.nama), d.Kategori)}</select></label><label class="f">Pemilik<select name="Pemilik" id="pemilik">${ops(orang, d.Pemilik)}</select></label></div>
+  <p class="soft" id="ketHak">${ketHak(d.Pemilik)}</p>
   <div class="two">${tgl('Tanggal Terbit', 'Tanggal terbit')}${tgl('Berlaku Sampai', 'Berlaku sampai')}</div>
   <label class="f">Lokasi dokumen asli<input name="Lokasi Asli" value="${esc(d['Lokasi Asli'])}" placeholder="Contoh: Map hijau, lemari arsip"></label>
   <label class="f">Tag<input name="Tag" value="${esc(d.Tag)}" placeholder="Contoh: lamaran kerja, legalisir"></label>
@@ -922,10 +969,26 @@ function tampil() {
   $('#nav').innerHTML = tab.map(([k, i, t]) => `<button data-ke="${k === 'tambah' && r === 'kategori' ? esc('tambah|' + arg) : k}" ${k === r ? 'aria-current="page"' : ''} ${t ? (k === 'pengingat' && !$('#nav').hidden && segera().length ? 'class="lonceng"' : '') : 'class="add" aria-label="Tambah dokumen"'}>${ikon(i, t ? 22 : 26)}${t}</button>`).join('');
   scrollTo(0, 0);
 }
+const TAB = ['beranda', 'pengingat', 'akun'], FORM = ['tambah', 'ubah', 'perbarui'];
+const gulir = {}; // posisi gulir tiap halaman, dipakai saat kembali
+let pernahTampil = false;
+try { history.scrollRestoration = 'manual'; } catch {}
+// Mengganti halaman dengan gerakan bergeser. Browser yang belum mendukung memakai gerakan yang lebih sederhana.
+function pindah(arah, y = 0) {
+  const ganti = () => { tampil(); if (y) scrollTo(0, y); };
+  const diam = !pernahTampil || gerakMati() || matchMedia('(prefers-reduced-motion: reduce)').matches; pernahTampil = !!S.data && !!S.profil;
+  if (diam) return ganti();
+  document.documentElement.dataset.arah = arah;
+  if (document.startViewTransition) { const t = document.startViewTransition(ganti); t.ready.catch(() => {}); t.finished.catch(() => {}); return; }
+  ganti();
+  const [x, z] = { maju: [48, 0], mundur: [-48, 0], naik: [0, 48], turun: [0, -24] }[arah];
+  $('#app').animate([{ transform: `translate(${x}px,${z}px)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.25,.8,.25,1)' });
+}
 function ke(rute, ganti) {
-  const dari = S.rute; S.rute = rute;
+  const dari = S.rute, a = TAB.indexOf(dari[0]), b = TAB.indexOf(rute[0]); gulir[dari.join('|')] = scrollY; S.rute = rute;
   try { history[ganti ? 'replaceState' : 'pushState']({ rute, dari: ganti ? history.state?.dari : dari }, ''); } catch {}
-  tampil();
+  if (dari.join('|') === rute.join('|')) return tampil();
+  pindah(FORM.includes(rute[0]) ? 'naik' : FORM.includes(dari[0]) ? 'turun' : ganti || (a >= 0 && b >= 0 && b < a) || (a < 0 && b === 0) ? 'mundur' : 'maju');
 }
 // Meninggalkan form. Bila tujuannya halaman sebelumnya, mundur saja supaya tombol kembali tidak berulang.
 function selesai(rute) {
@@ -935,7 +998,12 @@ function selesai(rute) {
 addEventListener('popstate', e => {
   if (lewatiMundur) { const ok = lewatiMundur; lewatiMundur = null; return ok(); }
   if (!$('#potong').hidden) return tutupEditor(null);
-  if (sedangPenuh()) return aturPenuh(false); S.rute = e.state?.rute || ['beranda']; tampil(); });
+  if (sedangPenuh()) return aturPenuh(false);
+  const dari = S.rute[0]; S.rute = e.state?.rute || ['beranda'];
+  const y = gulir[S.rute.join('|')] || 0;
+  if (e.hasUAVisualTransition) { tampil(); return scrollTo(0, y); } // browser sudah menggeser sendiri, misalnya usapan di iPhone
+  pindah(FORM.includes(dari) ? 'turun' : 'mundur', y);
+});
 
 async function sibuk(btn, teks, kerja) {
   const asli = btn.innerHTML; btn.disabled = true; if (teks) btn.textContent = teks;
@@ -982,11 +1050,13 @@ document.addEventListener('click', async e => {
     if (x.aksi === 'tutup') tutupPenuh();
     if (x.aksi === 'besar' || x.aksi === 'kecil') perbesar(x.aksi === 'besar' ? .5 : -.5);
     if (x.aksi === 'hapus') {
+      pastikanBoleh(S.data.dokumen.find(d => d.id === x.id));
       if (!confirm(`Hapus dokumen ini${versiDari(x.id).length ? ' beserta semua versi lamanya' : ''}? Filenya dipindah ke Sampah Google Drive.`)) return;
       await tirai('Menghapus dokumen…', () => api('hapus', { id: x.id }));
       S.data.dokumen = S.data.dokumen.filter(d => d.id !== x.id); S.data.riwayat = (S.data.riwayat || []).filter(v => v.dok !== x.id); ke(['beranda'], true); toast('Dokumen dihapus');
     }
     if (x.aksi === 'hapusVersi') {
+      pastikanBoleh(S.data.dokumen.find(d => d.id === S.data.riwayat.find(v => v.id === x.id)?.dok));
       if (!confirm('Hapus versi lama ini? Filenya dipindah ke Sampah Google Drive.')) return;
       const v = S.data.riwayat.find(v => v.id === x.id);
       await tirai('Menghapus versi…', () => api('hapusVersi', { id: x.id }));
@@ -1006,6 +1076,7 @@ document.addEventListener('input', e => { if (e.target.id === 'cari') { S.cari =
 document.addEventListener('click', e => { // sebelum <details> berubah, jadi keadaan barunya kebalikan dari sekarang
   const g = e.target.closest('summary')?.parentElement; if (g?.dataset.grup) ingatGrup(g.dataset.grup, !g.open);
 });
+document.addEventListener('change', e => { if (e.target.id === 'pemilik') $('#ketHak').innerHTML = ketHak(e.target.value); });
 document.addEventListener('change', e => {
   if (e.target.id !== 'gerak') return;
   document.documentElement.dataset.gerak = e.target.checked ? 'nyala' : 'mati'; simpanLokal('arsip.gerak', document.documentElement.dataset.gerak);
@@ -1055,6 +1126,7 @@ document.addEventListener('submit', async e => {
       v['Link Luar'] = v['Link Luar'].trim();
       if (v['Link Luar'] && !/^[a-z]+:/i.test(v['Link Luar'])) v['Link Luar'] = 'https://' + v['Link Luar'];
       if (v['Link Luar'] && !linkAman(v['Link Luar'])) throw new Error('Link tidak dikenali. Tempel link lengkap yang diawali https://');
+      pastikanBoleh(S.data.dokumen.find(x => x.id === f.dataset.id));
       const lama = S.data.dokumen.find(x => x.id === f.dataset.id), linkBaru = v['Link Luar'] && v['Link Luar'] !== lama?.['Link Luar'];
       const salin = linkDrive(v['Link Luar']) && !halaman.length && (linkBaru || !lama?.adaFile);
       if (linkBaru && halaman.length) throw new Error('Pilih salah satu: file dari perangkat atau link.');

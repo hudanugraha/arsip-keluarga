@@ -172,5 +172,6 @@ Aplikasi akan tersedia di `https://NAMA-AKUN.github.io/arsip-keluarga/`.
 - Salinan daftar dan dokumen yang pernah dibuka juga tersimpan di browser, paling banyak sekitar 100 MB. Di perangkat yang dipakai bersama, matikan **Simpan salinan di perangkat ini** di menu Akun. **Putuskan perangkat ini** juga menghapusnya.
 - Jika perangkat hilang atau kode bocor, pilih **Arsip Keluarga > Ganti kode keluarga** di spreadsheet. Kode lama langsung tidak berlaku.
 - File yang sudah dibagikan tidak bisa ditarik kembali. Periksa penerimanya sebelum mengirim.
-- Pemisahan dokumen per profil hanya soal tampilan. Setiap orang yang punya kode bisa berpindah profil.
+- Dokumen Keluarga bisa diubah semua anggota. Dokumen lain hanya bisa diubah atau dihapus dari profil pemiliknya.
+- Pemisahan dokumen dan hak ubah per profil hanya berlaku di tampilan aplikasi. Setiap orang yang punya kode bisa berpindah profil.
 - Aktifkan verifikasi 2 langkah di akun Google pemilik arsip.
