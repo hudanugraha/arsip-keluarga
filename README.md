@@ -6,6 +6,8 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 
 - Foto dokumen langsung dari HP. Beberapa foto digabung menjadi satu PDF.
 - Unggah file dari perangkat, atau salin dari link Google Drive.
+- Pratinjau PDF dan foto di dalam aplikasi, tanpa mengunduh.
+- Bagikan file langsung ke WhatsApp, email, dan aplikasi lain.
 - Kategori, pencarian, dan saringan menurut pemilik.
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
 - Profil dan avatar untuk setiap anggota keluarga.
@@ -19,6 +21,7 @@ Ingin melihat dulu? Buka aplikasinya, lalu klik **Coba dengan data contoh**.
 |---|---|
 | `index.html` | Aplikasinya |
 | `Kode.gs` | Skrip penghubung yang dipasang di Google Sheets |
+| `pdfjs/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 dari Mozilla (lisensi Apache 2.0), untuk pratinjau PDF |
 
 ## Tutorial pemasangan
 
@@ -102,6 +105,8 @@ Aplikasi akan tersedia di `https://NAMA-AKUN.github.io/arsip-keluarga/`.
 | Google terjangkau, tetapi skripnya menolak | Atur akses deployment ke **Siapa saja**. |
 | Skrip masih versi lama | Ikuti [Memperbarui skrip](#memperbarui-skrip). Pastikan memilih **Versi baru**. |
 | Kode keluarga salah | Lihat kodenya di menu **Arsip Keluarga > Lihat kode keluarga**. |
+| Pratinjau PDF tidak tampil | Buka aplikasi lewat alamat web, bukan dari file di laptop. Pastikan folder `pdfjs` ikut diunggah. |
+| Tombol Bagikan malah mengunduh file | Browser atau jenis filenya tidak mendukung bagikan langsung. Lampirkan file yang terunduh. |
 | File dari link tidak bisa dibuka | Bagikan file itu ke akun pemilik arsip. |
 
 ## Keamanan
@@ -109,5 +114,6 @@ Aplikasi akan tersedia di `https://NAMA-AKUN.github.io/arsip-keluarga/`.
 - **Jaga link `/exec` dan kode keluarga.** Siapa pun yang punya keduanya bisa membuka semua dokumen. Jangan menuliskannya di repositori, issue, atau tempat umum.
 - Link dan kode tersimpan tanpa enkripsi di browser perangkat yang dipakai. Gunakan hanya di perangkat pribadi.
 - Jika perangkat hilang atau kode bocor, pilih **Arsip Keluarga > Ganti kode keluarga** di spreadsheet. Kode lama langsung tidak berlaku.
+- File yang sudah dibagikan tidak bisa ditarik kembali. Periksa penerimanya sebelum mengirim.
 - Pemisahan dokumen per profil hanya soal tampilan. Setiap orang yang punya kode bisa berpindah profil.
 - Aktifkan verifikasi 2 langkah di akun Google pemilik arsip.
