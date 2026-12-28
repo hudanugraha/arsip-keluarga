@@ -152,6 +152,12 @@ nav .add{width:56px;height:56px;min-width:0;border-radius:18px;background:var(--
 #potong .btn{padding:0 10px;background:#2A3B37;color:#fff}#potong .btn.utama{background:#FFD978;color:#12302B;grid-column:1/-1}
 .cup{flex:none;width:84px;height:63px;border-radius:8px;overflow:hidden;display:grid;place-items:center;color:#fff;background:var(--chip);border:1px solid var(--hair)}
 .cup img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+/* Gambar yang sedang dimuat: kilau berjalan dan lingkaran berputar. Bila gagal, kembali ke ikon berwarna. */
+[data-mengisi] .cup.tunggu{position:relative;background:var(--chip)!important}
+[data-mengisi] .cup.tunggu svg{visibility:hidden}
+[data-mengisi] .cup.tunggu::before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,color-mix(in srgb,var(--card) 85%,transparent) 50%,transparent 75%);animation:kilau 1.3s linear infinite}
+[data-mengisi] .cup.tunggu::after{content:'';position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:putar .8s linear infinite}
+.cup.baru img{animation:c-muncul .35s ease-out}@keyframes c-muncul{from{opacity:0;transform:scale(1.08)}}
 [data-samar=ya] .cup img{filter:blur(9px);transform:scale(1.25)}
 .doc .badge{display:inline-block;margin-top:6px}
 .alat-daftar{display:flex;gap:8px}
@@ -209,13 +215,13 @@ img.av{animation:a-foto 5s ease-in-out infinite}
 @keyframes a-kedip{0%,90%,100%{transform:none}94%{transform:scaleY(.08)}}
 @keyframes a-kuping{0%,60%,85%,100%{transform:none}66%{transform:rotate(-13deg)}72%{transform:rotate(7deg)}78%{transform:rotate(-8deg)}}
 @keyframes a-foto{0%,45%,100%{transform:none}12%{transform:rotate(-5deg)}24%{transform:rotate(5deg) scale(1.03)}35%{transform:rotate(-2deg)}}
-[data-gerak=mati] :is(.cico svg,.av,.av *,.lonceng svg,.warn>i,.genta svg,.sisa,.ukur span),[data-gerak=mati] :is(.warn,.genta)::before,[data-gerak=mati] :is(.warn,.genta)::after{animation:none}
+[data-gerak=mati] :is(.cico svg,.av,.av *,.lonceng svg,.warn>i,.genta svg,.sisa,.ukur span),[data-gerak=mati] .cup.tunggu::before,[data-gerak=mati] .cup.baru img,[data-gerak=mati] :is(.warn,.genta)::before,[data-gerak=mati] :is(.warn,.genta)::after{animation:none}
 .saklar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
 .saklar input{appearance:none;width:52px;height:32px;margin:0;border-radius:16px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
 .saklar input::before{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:transform .2s}
 .saklar input:checked{background:var(--green)}.saklar input:checked::before{transform:translateX(20px)}
 @keyframes putar{to{transform:rotate(1turn)}}@keyframes kilau{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.warn>i,.warn::before,.warn::after,.genta svg,.genta::before,.genta::after,.sisa,.ukur span,.cico svg,.av,.av *,.lonceng svg{animation:none!important}.btn.maju::after{content:none}#tirai i{animation-duration:3s}}
+@media(prefers-reduced-motion:reduce){[data-mengisi] .cup.tunggu::before,.cup.baru img,.warn>i,.warn::before,.warn::after,.genta svg,.genta::before,.genta::after,.sisa,.ukur span,.cico svg,.av,.av *,.lonceng svg{animation:none!important}.btn.maju::after{content:none}#tirai i,[data-mengisi] .cup.tunggu::after{animation-duration:3s}}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:14px;padding:13px 18px;font-weight:600;z-index:3;width:max-content;max-width:calc(100vw - 40px)}
 </style>
 </head>
@@ -642,11 +648,12 @@ async function fotoAvatar(file) {
 const cuplikan = new Map(), cuplikanGagal = new Set(); // ID dokumen -> { cap, url, tajam }
 const adaCuplikan = d => cuplikan.get(d.id)?.cap === (d.cap || '');
 const isiCup = d => adaCuplikan(d) ? `<img src="${cuplikan.get(d.id).url}" alt="">` : ikon(kategoriDok(d).toLowerCase(), 30);
-const cup = d => `<span class="cup" data-cup="${esc(d.id)}" style="${adaCuplikan(d) ? '' : `background:${warna(kategoriDok(d))}`}">${isiCup(d)}</span>`;
+const perluCuplikan = d => d.adaFile && !adaCuplikan(d) && !cuplikanGagal.has(d.id + d.cap);
+const cup = d => `<span class="cup ${perluCuplikan(d) ? 'tunggu' : ''}" data-cup="${esc(d.id)}" style="${adaCuplikan(d) ? '' : `background:${warna(kategoriDok(d))}`}">${isiCup(d)}</span>`;
 function pasangCuplikan(id, cap, blob, tajam) {
   const lama = cuplikan.get(id); cuplikan.set(id, { cap, url: URL.createObjectURL(blob), tajam });
   const d = S.data?.dokumen.find(x => x.id === id);
-  if (d) document.querySelectorAll('[data-cup]').forEach(el => { if (el.dataset.cup === id) { el.innerHTML = isiCup(d); el.style.background = adaCuplikan(d) ? '' : warna(kategoriDok(d)); } });
+  if (d) document.querySelectorAll('[data-cup]').forEach(el => { if (el.dataset.cup === id) { el.classList.remove('tunggu'); el.classList.add('baru'); el.innerHTML = isiCup(d); el.style.background = adaCuplikan(d) ? '' : warna(kategoriDok(d)); } });
   if (lama) URL.revokeObjectURL(lama.url);
 }
 // Tepi putih dibuang, lalu diambil bagian atasnya dengan perbandingan 4:3. Kartu yang melebar ditampilkan utuh.
@@ -682,8 +689,9 @@ async function isiCuplikan() {
     for (;;) {
       if (!S.data) return;
       const layar = new Set([...document.querySelectorAll('[data-cup]')].map(x => x.dataset.cup));
-      const perlu = terlihat().filter(d => d.adaFile && !adaCuplikan(d) && !cuplikanGagal.has(d.id + d.cap)).sort((a, b) => layar.has(b.id) - layar.has(a.id)).slice(0, 6);
+      const perlu = terlihat().filter(perluCuplikan).sort((a, b) => layar.has(b.id) - layar.has(a.id)).slice(0, 6);
       if (!perlu.length) return;
+      if (S.demo || S.data.versi >= 9) document.documentElement.toggleAttribute('data-mengisi', true);
       if (S.demo) { for (const d of perlu) { const c = contohKanvas(d); await buatCuplikan(d.id, d.cap || '', c, c.width, c.height, true); } continue; }
       if (!(S.data.versi >= 9)) return; // skrip lama: gambar muncul setelah dokumennya dibuka
       const hasil = await api('cuplikan', { id: perlu.map(d => d.id) });
@@ -691,9 +699,9 @@ async function isiCuplikan() {
         const img = new Image(); img.src = `data:${h.jenis};base64,${h.isi}`;
         try { await img.decode(); if (perluTajam(h.id, h.cap)) await buatCuplikan(h.id, h.cap, img, img.naturalWidth, img.naturalHeight, false); } catch {}
       }
-      perlu.forEach(d => { if (!adaCuplikan(d)) cuplikanGagal.add(d.id + d.cap); });
+      perlu.forEach(d => { if (!adaCuplikan(d)) { cuplikanGagal.add(d.id + d.cap); document.querySelectorAll('.tunggu').forEach(el => { if (el.dataset.cup === d.id) el.classList.remove('tunggu'); }); } });
     }
-  } catch { /* dicoba lagi saat halaman berikutnya dibuka */ } finally { mengisi = false; }
+  } catch { /* dicoba lagi saat halaman berikutnya dibuka */ } finally { mengisi = false; document.documentElement.toggleAttribute('data-mengisi', false); }
 }
 // Membuang salinan milik dokumen yang sudah dihapus, termasuk yang dihapus dari perangkat lain.
 async function bersihkan() {
