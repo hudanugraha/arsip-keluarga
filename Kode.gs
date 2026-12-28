@@ -3,12 +3,12 @@
  * Tempel seluruh isi file ini di spreadsheet kosong: Ekstensi > Apps Script.
  */
 
-const VERSI = 6; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
+const VERSI = 7; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
 
 const SKEMA = {
   Dokumen: ['ID', 'Nama', 'Kategori', 'Pemilik', 'Tanggal Terbit', 'Berlaku Sampai', 'Lokasi Asli',
-    'Tag', 'Catatan', 'Nama File', 'Link File', 'ID File', 'Dibuat', 'Diubah', 'Link Luar', 'Pengingat Terkirim'],
-  Anggota: ['Nama', 'Avatar', 'Email'],
+    'Tag', 'Catatan', 'Nama File', 'Link File', 'ID File', 'Dibuat', 'Diubah', 'Link Luar', 'Pengingat Terkirim', 'Telegram Terkirim'],
+  Anggota: ['Nama', 'Avatar', 'Email', 'Telegram'],
   Kategori: ['Nama', 'Tampil Untuk'],
 };
 
@@ -45,7 +45,8 @@ const ALAMAT_APLIKASI = 'https://hudanugraha.github.io/arsip-keluarga/'; // gant
 /* ---------- Menu di spreadsheet ---------- */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Arsip Keluarga')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('Arsip Keluarga')
     .addItem('Siapkan', 'siapkan')
     .addItem('Lihat kode keluarga', 'lihatKode')
     .addItem('Ganti kode keluarga', 'gantiKode')
@@ -57,6 +58,14 @@ function onOpen() {
     .addItem('Aktifkan Google Kalender', 'aktifkanKalender')
     .addItem('Perbarui kalender sekarang', 'perbaruiKalender')
     .addItem('Matikan Google Kalender', 'matikanKalender')
+    .addSeparator()
+    .addSubMenu(ui.createMenu('Telegram')
+      .addItem('1. Pasang bot', 'pasangBot')
+      .addItem('2. Tampilkan link anggota', 'linkTelegram')
+      .addItem('3. Periksa sambungan', 'periksaTelegram')
+      .addSeparator()
+      .addItem('Kirim pesan percobaan', 'percobaanTelegram')
+      .addItem('Matikan Telegram', 'matikanTelegram'))
     .addToUi();
 }
 
@@ -111,15 +120,22 @@ function hapusJadwal_(fungsi) {
 
 // Dikirim hanya ke pemilik arsip, dan tidak dicatat sebagai pengingat yang sudah terkirim.
 function kirimPercobaan() {
-  const dekat = baca_('Dokumen').filter(r => r['ID'] && r['Nama']).map(r => ({ dok: r, sisa: sisaHari_(r['Berlaku Sampai']) }))
-    .filter(x => x.sisa !== null && x.sisa >= 0 && x.sisa <= HARI_PENGINGAT[0]);
   const alamat = baca_('Anggota').filter(r => r['Nama']).map(r => r['Nama'] + ': ' + (emailSah_(r['Email']) || 'belum diisi, diwakili pemilik arsip'));
-  surat_(pemilikArsip_(), 'Percobaan pengingat Arsip Keluarga', 'Email percobaan berhasil', dekat, ['Penerima pengingat:'].concat(alamat));
+  surat_(pemilikArsip_(), 'Percobaan pengingat Arsip Keluarga', 'Email percobaan berhasil', dekat_(), ['Penerima pengingat:'].concat(alamat));
   SpreadsheetApp.getUi().alert('Email percobaan dikirim ke ' + pemilikArsip_() + '. Periksa juga folder Spam.');
 }
 
 // Dijalankan otomatis setiap hari oleh Google.
 function kirimPengingat() {
+  ingatkan_({
+    kolom: 'Pengingat Terkirim', penerima: penerima_, wakil: pemilikArsip_(),
+    kirim: (email, isi, catatan) => { const judul = isi.length + ' dokumen perlu diperpanjang'; surat_(email, judul, judul, isi, catatan); },
+    catatanGagal: email => 'Email ini tidak bisa dikirim ke ' + email + '. Periksa alamatnya di sheet Anggota.',
+  });
+}
+
+// Mencari dokumen yang waktunya diingatkan, mengirimnya, lalu mencatat yang berhasil di kolom "cara.kolom".
+function ingatkan_(cara) {
   const kiriman = {}, selesai = [];
   baca_('Dokumen').filter(r => r['ID'] && r['Nama']).forEach(r => {
     const sisa = sisaHari_(r['Berlaku Sampai']);
@@ -127,33 +143,31 @@ function kirimPengingat() {
     const tahap = HARI_PENGINGAT.filter(h => h >= sisa).pop();
     if (tahap === undefined) return;
     // Catatan berisi "tanggal|tahap". Bila tanggalnya diperpanjang, hitungannya mulai lagi.
-    const [tanggal, terakhir] = r['Pengingat Terkirim'].split('|');
+    const [tanggal, terakhir] = r[cara.kolom].split('|');
     if (tanggal === keISO_(r['Berlaku Sampai']) && Number(terakhir) <= tahap) return;
-    const tujuan = penerima_(r['Pemilik']);
-    tujuan.forEach(email => { (kiriman[email] = kiriman[email] || []).push({ dok: r, sisa: sisa }); });
+    const tujuan = cara.penerima(r['Pemilik']);
+    tujuan.forEach(t => { (kiriman[t] = kiriman[t] || []).push({ dok: r, sisa: sisa }); });
     selesai.push({ id: r['ID'], catatan: keISO_(r['Berlaku Sampai']) + '|' + tahap, tujuan: tujuan });
   });
 
   const gagal = [];
-  Object.keys(kiriman).forEach(email => {
-    const isi = kiriman[email], judul = isi.length + ' dokumen perlu diperpanjang';
+  Object.keys(kiriman).forEach(t => {
     try {
-      surat_(email, judul, judul, isi, []);
+      cara.kirim(t, kiriman[t], []);
     } catch (err) {
-      try { surat_(pemilikArsip_(), judul, judul, isi, ['Email ini tidak bisa dikirim ke ' + email + '. Periksa alamatnya di sheet Anggota.']); }
-      catch (err2) { gagal.push(email); }
+      try { cara.kirim(cara.wakil, kiriman[t], [cara.catatanGagal(t)]); } catch (err2) { gagal.push(t); }
     }
   });
 
   const terkirim = selesai.filter(s => !s.tujuan.some(t => gagal.indexOf(t) >= 0));
   if (terkirim.length) denganKunci_(() => {
-    const baris = baca_('Dokumen'); // dibaca ulang, karena baris bisa bergeser selama email dikirim
+    const baris = baca_('Dokumen'); // dibaca ulang, karena baris bisa bergeser selama pesan dikirim
     terkirim.forEach(s => {
       const r = baris.find(x => x['ID'] === s.id);
-      if (r) tulis_('Dokumen', Object.assign({}, r, { 'Pengingat Terkirim': s.catatan }), r._baris);
+      if (r) tulis_('Dokumen', Object.assign({}, r, { [cara.kolom]: s.catatan }), r._baris);
     });
   });
-  if (gagal.length) throw new Error('Email tidak terkirim. Dicoba lagi besok.'); // Google memberi tahu pemilik skrip
+  if (gagal.length) throw new Error('Sebagian pengingat tidak terkirim. Dicoba lagi besok.'); // Google memberi tahu pemilik skrip
 }
 
 function penerima_(pemilik) {
@@ -185,22 +199,157 @@ function sisaHari_(v) {
   return Math.round((Date.parse(iso) - Date.parse(hariIni)) / 864e5);
 }
 
-function surat_(tujuan, subjek, judul, isi, catatan) {
+function aman_(t) {
+  return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function daftar_(isi) {
   const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const aman = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const daftar = isi.slice().sort((a, b) => a.sisa - b.sisa).map(x => {
+  return isi.slice().sort((a, b) => a.sisa - b.sisa).map(x => {
     const t = keISO_(x.dok['Berlaku Sampai']).split('-');
     return { nama: x.dok['Nama'] + (x.dok['Pemilik'] ? ' (' + x.dok['Pemilik'] + ')' : ''), sisa: x.sisa ? x.sisa + ' hari lagi' : 'Hari ini', tanggal: Number(t[2]) + ' ' + bulan[t[1] - 1] + ' ' + t[0] };
   });
+}
+
+function dekat_() {
+  return baca_('Dokumen').filter(r => r['ID'] && r['Nama']).map(r => ({ dok: r, sisa: sisaHari_(r['Berlaku Sampai']) }))
+    .filter(x => x.sisa !== null && x.sisa >= 0 && x.sisa <= HARI_PENGINGAT[0]);
+}
+
+function surat_(tujuan, subjek, judul, isi, catatan) {
+  const daftar = daftar_(isi);
   if (!daftar.length) catatan = ['Tidak ada dokumen yang habis dalam ' + HARI_PENGINGAT[0] + ' hari.'].concat(catatan);
   MailApp.sendEmail({
     to: tujuan, subject: subjek, name: 'Arsip Keluarga',
     body: [judul, ''].concat(daftar.map(d => d.nama + ': ' + d.sisa + ', ' + d.tanggal), '', catatan, '', 'Buka aplikasi: ' + ALAMAT_APLIKASI).join('\n'),
-    htmlBody: '<div style="font-family:Arial,sans-serif;color:#12302B;max-width:520px"><h2 style="font-size:20px">' + aman(judul) + '</h2><table style="width:100%;border-collapse:collapse">'
-      + daftar.map(d => '<tr><td style="padding:12px 0;border-bottom:1px solid #D5E0DD"><b>' + aman(d.nama) + '</b><br><span style="color:#4A625D">Berlaku sampai ' + d.tanggal + '</span></td><td style="padding:12px 0;border-bottom:1px solid #D5E0DD;text-align:right;white-space:nowrap"><b>' + d.sisa + '</b></td></tr>').join('')
-      + '</table>' + catatan.map(c => '<p style="margin:12px 0 0">' + aman(c) + '</p>').join('')
+    htmlBody: '<div style="font-family:Arial,sans-serif;color:#12302B;max-width:520px"><h2 style="font-size:20px">' + aman_(judul) + '</h2><table style="width:100%;border-collapse:collapse">'
+      + daftar.map(d => '<tr><td style="padding:12px 0;border-bottom:1px solid #D5E0DD"><b>' + aman_(d.nama) + '</b><br><span style="color:#4A625D">Berlaku sampai ' + d.tanggal + '</span></td><td style="padding:12px 0;border-bottom:1px solid #D5E0DD;text-align:right;white-space:nowrap"><b>' + d.sisa + '</b></td></tr>').join('')
+      + '</table>' + catatan.map(c => '<p style="margin:12px 0 0">' + aman_(c) + '</p>').join('')
       + '<p style="margin:24px 0"><a href="' + ALAMAT_APLIKASI + '" style="background:#0B6B5B;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Buka aplikasi</a></p></div>',
   });
+}
+
+/* ---------- Telegram ---------- */
+
+function pasangBot() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SPREADSHEET')) return ui.alert('Jalankan menu "Siapkan" dulu.');
+  const jawab = ui.prompt('Pasang bot Telegram', 'Tempel token dari @BotFather. Token ini rahasia, jangan dibagikan.', ui.ButtonSet.OK_CANCEL);
+  if (jawab.getSelectedButton() !== ui.Button.OK) return;
+  const token = jawab.getResponseText().trim();
+  if (!/^\d{5,}:[\w-]{30,}$/.test(token)) return ui.alert('Token tidak dikenali. Bentuknya angka, titik dua, lalu huruf acak yang panjang.');
+  const lama = props.getProperty('TG_TOKEN');
+  props.setProperty('TG_TOKEN', token);
+  let bot;
+  try {
+    bot = telegram_('getMe', {});
+  } catch (err) {
+    if (lama) props.setProperty('TG_TOKEN', lama); else props.deleteProperty('TG_TOKEN');
+    return ui.alert('Token ditolak Telegram. Salin lagi dari @BotFather.');
+  }
+  props.setProperty('TG_BOT', bot.username);
+  tabel_('Dokumen'); tabel_('Anggota');
+  buatJadwal_('kirimTelegram');
+  ui.alert('Bot @' + bot.username + ' terpasang.\n\nLanjutkan ke menu Telegram > 2. Tampilkan link anggota.');
+}
+
+// Setiap anggota mendapat link sendiri berisi kode acak, jadi orang lain yang menemukan botnya tidak bisa ikut menerima pengingat.
+function linkTelegram() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), bot = props.getProperty('TG_BOT');
+  if (!bot) return ui.alert('Pasang botnya dulu lewat menu Telegram > 1. Pasang bot.');
+  const kode = JSON.parse(props.getProperty('TG_KODE') || '{}');
+  const anggota = baca_('Anggota').filter(r => r['Nama']);
+  anggota.forEach(r => { if (!kode[r['Nama']]) kode[r['Nama']] = Utilities.getUuid().replace(/-/g, ''); });
+  props.setProperty('TG_KODE', JSON.stringify(kode));
+  const isi = anggota.map(r => '<p style="margin:0 0 14px"><b>' + aman_(r['Nama']) + '</b> ' + (r['Telegram'] ? '(sudah tersambung)' : '(belum tersambung)')
+    + '<input readonly onclick="this.select()" style="width:100%;box-sizing:border-box;padding:8px;margin-top:4px" value="https://t.me/' + bot + '?start=' + kode[r['Nama']] + '"></p>').join('');
+  ui.showModalDialog(HtmlService.createHtmlOutput('<div style="font:14px Arial,sans-serif"><p>Setiap orang membuka linknya sendiri di HP, lalu menekan <b>Start</b>. Setelah itu jalankan <b>3. Periksa sambungan</b>.</p>'
+    + (isi || '<p>Belum ada anggota.</p>') + '</div>').setWidth(480).setHeight(420), 'Link Telegram anggota');
+}
+
+function periksaTelegram() {
+  const ui = SpreadsheetApp.getUi();
+  if (!PropertiesService.getScriptProperties().getProperty('TG_TOKEN')) return ui.alert('Pasang botnya dulu lewat menu Telegram > 1. Pasang bot.');
+  const baru = sambungkanTelegram_();
+  const status = baca_('Anggota').filter(r => r['Nama']).map(r => r['Nama'] + ': ' + (r['Telegram'] ? 'tersambung' : 'belum tersambung'));
+  ui.alert((baru.length ? 'Baru tersambung: ' + baru.join(', ') + '\n\n' : '') + status.join('\n'));
+}
+
+// Telegram menyimpan pesan "Start" yang belum dibaca paling lama 24 jam.
+function sambungkanTelegram_() {
+  const props = PropertiesService.getScriptProperties();
+  const kode = JSON.parse(props.getProperty('TG_KODE') || '{}'), masuk = {};
+  const kabar = telegram_('getUpdates', { offset: Number(props.getProperty('TG_OFFSET') || 0), allowed_updates: ['message'] });
+  kabar.forEach(k => {
+    const p = k.message, isi = p && p.chat.type === 'private' && /^\/start (\w+)$/.exec(p.text || '');
+    const nama = isi && Object.keys(kode).find(n => kode[n] === isi[1]);
+    if (nama) masuk[nama] = String(p.chat.id);
+  });
+  if (Object.keys(masuk).length) denganKunci_(() => {
+    baca_('Anggota').forEach(r => { if (masuk[r['Nama']]) tulis_('Anggota', Object.assign({}, r, { Telegram: masuk[r['Nama']] }), r._baris); });
+  });
+  if (kabar.length) props.setProperty('TG_OFFSET', String(kabar[kabar.length - 1].update_id + 1));
+  Object.keys(masuk).forEach(n => {
+    delete kode[n]; // satu kode hanya untuk satu kali sambung
+    try { pesan_(masuk[n], 'Halo ' + n + ', Telegram ini sudah tersambung ke Arsip Keluarga.', [], []); } catch (err) { /* sambungannya tetap tersimpan */ }
+  });
+  props.setProperty('TG_KODE', JSON.stringify(kode));
+  return Object.keys(masuk);
+}
+
+function percobaanTelegram() {
+  const ui = SpreadsheetApp.getUi(), tersambung = baca_('Anggota').filter(r => r['Telegram']);
+  if (!tersambung.length) return ui.alert('Belum ada anggota yang tersambung ke Telegram.');
+  pesan_(tersambung[0]['Telegram'], 'Pesan percobaan berhasil', dekat_(), []);
+  ui.alert('Pesan percobaan dikirim ke Telegram ' + tersambung[0]['Nama'] + '.');
+}
+
+function matikanTelegram() {
+  hapusJadwal_('kirimTelegram');
+  SpreadsheetApp.getUi().alert('Pengingat Telegram sudah dimatikan. Untuk menyalakannya lagi, jalankan 1. Pasang bot.');
+}
+
+// Dijalankan otomatis setiap hari oleh Google.
+function kirimTelegram() {
+  sambungkanTelegram_();
+  const wakil = baca_('Anggota').filter(r => r['Telegram']).map(r => r['Telegram'])[0];
+  if (!wakil) return;
+  ingatkan_({
+    kolom: 'Telegram Terkirim', penerima: penerimaTelegram_, wakil: wakil,
+    kirim: (id, isi, catatan) => pesan_(id, isi.length + ' dokumen perlu diperpanjang', isi, catatan),
+    catatanGagal: id => 'Pesan ini tidak bisa dikirim ke ' + baca_('Anggota').filter(r => r['Telegram'] === id).map(r => r['Nama']).join(', ') + '. Mungkin botnya diblokir.',
+  });
+}
+
+// Anggota yang belum tersambung diwakili oleh anggota tersambung yang paling atas di sheet Anggota.
+function penerimaTelegram_(pemilik) {
+  const anggota = baca_('Anggota').filter(r => r['Nama']), wakil = anggota.filter(r => r['Telegram'])[0]['Telegram'];
+  const id = (pemilik === 'Keluarga' ? anggota : anggota.filter(r => r['Nama'] === pemilik)).map(r => r['Telegram'] || wakil);
+  return id.length ? id.filter((x, i) => id.indexOf(x) === i) : [wakil];
+}
+
+function pesan_(id, judul, isi, catatan) {
+  const baris = daftar_(isi).map(d => '• <b>' + aman_(d.nama) + '</b>\n   ' + d.sisa + ', ' + d.tanggal);
+  const bagian = ['<b>' + aman_(judul) + '</b>'];
+  // Batas Telegram 4096 huruf per pesan.
+  if (baris.length) bagian.push(baris.slice(0, 25).join('\n') + (baris.length > 25 ? '\n…dan ' + (baris.length - 25) + ' lainnya di aplikasi' : ''));
+  telegram_('sendMessage', {
+    chat_id: id, parse_mode: 'HTML', text: bagian.concat(catatan.map(aman_)).join('\n\n'),
+    reply_markup: { inline_keyboard: [[{ text: 'Buka aplikasi', url: ALAMAT_APLIKASI }]] },
+  });
+}
+
+function telegram_(perintah, data) {
+  let j;
+  try {
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + PropertiesService.getScriptProperties().getProperty('TG_TOKEN') + '/' + perintah,
+      { method: 'post', contentType: 'application/json', payload: JSON.stringify(data), muteHttpExceptions: true });
+    j = JSON.parse(res.getContentText());
+  } catch (err) {
+    throw new Error('Telegram tidak bisa dihubungi.'); // pesan aslinya bisa memuat token, jadi tidak diteruskan
+  }
+  if (!j.ok) throw new Error('Telegram menolak: ' + j.description);
+  return j.result;
 }
 
 /* ---------- Google Kalender ---------- */

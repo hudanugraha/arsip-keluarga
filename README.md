@@ -11,6 +11,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Kategori, pencarian, dan saringan menurut pemilik.
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
 - Pengingat lewat email, dikirim otomatis dari akun Gmail Anda sendiri.
+- Pengingat lewat bot Telegram milik sendiri.
 - Sinkron ke Google Kalender, jadi pengingat muncul sebagai notifikasi di HP.
 - Profil dan avatar untuk setiap anggota keluarga.
 - Tujuh tema, termasuk mode gelap.
@@ -84,6 +85,19 @@ Skrip memeriksa dokumen setiap hari sekitar pukul 07.00 dan mengirim email saat 
 
 Untuk mengubah jadwalnya, ganti `HARI_PENGINGAT` dan `JAM_PENGINGAT` di `Kode.gs`, simpan, lalu klik **Aktifkan pengingat email** lagi. Jika memakai alamat web sendiri, ganti juga `ALAMAT_APLIKASI`.
 
+## Pengingat lewat Telegram (opsional)
+
+1. Di Telegram, buka [@BotFather](https://t.me/BotFather), kirim `/newbot`, lalu ikuti petunjuknya. Username bot harus berakhiran `bot`.
+2. Salin token yang diberikan.
+3. Di spreadsheet, klik **Arsip Keluarga > Telegram > 1. Pasang bot**, beri izin, lalu tempel tokennya.
+4. Klik **2. Tampilkan link anggota** dan kirim setiap link ke orangnya. Mereka membukanya di HP dan menekan **Start**.
+5. Klik **3. Periksa sambungan** dalam 24 jam setelah mereka menekan **Start**.
+6. Klik **Kirim pesan percobaan**.
+
+Jadwal dan isinya sama dengan pengingat email. Anggota yang belum tersambung diwakili oleh anggota tersambung yang paling atas di sheet Anggota.
+
+Token bot adalah rahasia. Jika bocor, buka @BotFather, kirim `/revoke`, lalu pasang token yang baru.
+
 ## Sinkron ke Google Kalender (opsional)
 
 1. Di spreadsheet, klik **Arsip Keluarga > Aktifkan Google Kalender**.
@@ -109,7 +123,7 @@ Ubah langsung di spreadsheet:
 - **Sheet Kategori:** kolom *Tampil Untuk* diisi `Semua`, atau `Pemilik` agar dokumen hanya tampil di profil pemiliknya.
 - **Sheet Anggota:** nama anggota dan alamat email untuk pengingat.
 
-Jangan mengubah kolom ID, ID File, Avatar, dan Pengingat Terkirim. Hapus dokumen lewat aplikasi, bukan langsung dari Drive.
+Jangan mengubah kolom ID, ID File, Avatar, Telegram, Pengingat Terkirim, dan Telegram Terkirim. Hapus dokumen lewat aplikasi, bukan langsung dari Drive.
 
 ## Memperbarui skrip
 
