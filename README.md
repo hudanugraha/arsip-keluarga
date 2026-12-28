@@ -2,6 +2,97 @@
 
 Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja, STNK, dan lainnya. File tersimpan di **Google Drive Anda sendiri** dan datanya di **Google Sheets Anda sendiri**. Tidak perlu server.
 
+### ➡️ [Buka aplikasi](https://hudanugraha.github.io/arsip-keluarga/) &nbsp;·&nbsp; [Mulai setup awal](#setup-awal) &nbsp;·&nbsp; [Jika ada masalah](#jika-ada-masalah)
+
+![Tampilan aplikasi: Beranda, isi kategori, dan halaman dokumen](gambar/tampilan.png)
+
+> [!TIP]
+> Ingin melihat dulu? Buka aplikasinya, lalu klik **Coba dengan data contoh**. Tidak perlu memasang apa pun.
+
+---
+
+# Setup awal
+
+> [!IMPORTANT]
+> **Wajib dilakukan sekali sebelum aplikasi bisa dipakai**, dari laptop dengan akun **Gmail pribadi**. Akun kantor atau sekolah kadang membatasi langkah 3.
+>
+> Di akhir setup Anda akan punya dua hal: **link `/exec`** dan **kode keluarga**. Keduanya dipakai untuk masuk ke aplikasi di semua perangkat.
+
+| Langkah | Yang dilakukan | Hasilnya |
+|---|---|---|
+| **[1](#langkah-1-pasang-skrip)** | Tempel skrip di spreadsheet kosong | Menu **Arsip Keluarga** |
+| **[2](#langkah-2-siapkan-spreadsheet)** | Klik **Siapkan** dan beri izin | **Kode keluarga** |
+| **[3](#langkah-3-deploy)** | Deploy sebagai aplikasi web | **Link `/exec`** |
+| **[4](#langkah-4-hubungkan-aplikasi)** | Tempel link dan kode di aplikasi | Siap dipakai |
+
+Gambar langkah 1 sampai 3 adalah ilustrasi yang disederhanakan, jadi tampilan Google yang asli bisa sedikit berbeda. Ikuti nomor di dalam gambar.
+
+## Langkah 1: Pasang skrip
+
+![Ilustrasi langkah 1: buka Ekstensi, Apps Script, tempel Kode.gs, lalu simpan](gambar/langkah-1-pasang-skrip.png)
+
+1. Buat spreadsheet kosong di [sheets.new](https://sheets.new). Biarkan privat, tidak perlu dibagikan. Klik **Ekstensi**.
+2. Klik **Apps Script**.
+3. Buka [`Kode.gs`](Kode.gs) dan salin seluruh isinya dengan tombol **Copy raw file** di kanan atas. Hapus isi editor Apps Script, lalu tempel di sana.
+4. Simpan dengan **Ctrl + S**.
+
+## Langkah 2: Siapkan spreadsheet
+
+![Ilustrasi langkah 2: klik menu Arsip Keluarga, Siapkan, lalu catat kode keluarga](gambar/langkah-2-siapkan.png)
+
+1. Kembali ke spreadsheet, **muat ulang halamannya**, dan tunggu menu **Arsip Keluarga** muncul.
+2. Klik **Siapkan**. Google akan meminta izin, lihat panduan di bawah.
+3. Catat **kode keluarga** yang muncul. Jika belum muncul setelah memberi izin, klik **Siapkan** sekali lagi.
+
+Semua sheet, kolom, dan folder Drive **Arsip Dokumen Keluarga** dibuat otomatis.
+
+### Saat muncul "Google belum memverifikasi aplikasi ini"
+
+![Ilustrasi izin: klik Buka Project (tidak aman), bukan alamat email, lalu pilih semua izin](gambar/langkah-2-izin.png)
+
+1. Klik **Lanjutan**, jika ada.
+2. Klik **Buka Project ... (tidak aman)** di baris paling bawah. Jangan klik alamat emailnya, karena yang terbuka malah aplikasi email.
+3. Pada daftar izin, centang **Pilih semua**.
+4. Klik **Lanjutkan**.
+
+> [!NOTE]
+> Peringatan ini muncul karena skripnya Anda pasang sendiri dan belum pernah diperiksa Google. Pastikan alamat email developer yang tertulis adalah **akun Anda sendiri**. Skrip ini memang bisa mengakses Google Drive Anda, dan seluruh isinya bisa dibaca di [`Kode.gs`](Kode.gs).
+
+## Langkah 3: Deploy
+
+![Ilustrasi langkah 3: Deployment baru, Jalankan sebagai Saya, akses Siapa saja, salin link exec](gambar/langkah-3-deploy.png)
+
+1. Di Apps Script, klik **Deploy** di kanan atas.
+2. Pilih **Deployment baru**. Klik ikon roda gigi, lalu pilih **Aplikasi web**.
+3. Pada **Jalankan sebagai**, pilih **Saya**.
+4. Pada **Yang memiliki akses**, pilih **Siapa saja**.
+5. Klik **Deploy**, lalu salin link yang berakhiran `/exec`.
+
+> [!WARNING]
+> Pilih **Siapa saja**, bukan "Siapa saja yang memiliki Akun Google". Ini penyebab paling sering aplikasi tidak bisa terhubung. Data Anda tetap terlindungi, karena skrip menolak semua permintaan tanpa kode keluarga.
+
+## Langkah 4: Hubungkan aplikasi
+
+![Tangkapan layar langkah 4: tempel link dan kode, pilih profil, lalu siap dipakai](gambar/langkah-4-hubungkan.png)
+
+1. Buka [aplikasinya](https://hudanugraha.github.io/arsip-keluarga/), tempel link `/exec` dan kode keluarga, lalu klik **Hubungkan**.
+2. Tambahkan nama anggota keluarga, lalu pilih profil Anda.
+3. Selesai. Di HP atau perangkat lain, ulangi langkah 4 saja dengan **link dan kode yang sama**.
+
+> [!CAUTION]
+> Jangan membagikan link dan kode di tempat umum. Siapa pun yang punya keduanya bisa membuka semua dokumen keluarga Anda.
+
+### Pasang di layar utama HP (opsional)
+
+- **Android (Chrome):** menu titik tiga > **Tambahkan ke layar utama**.
+- **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**.
+
+### Setelah setup selesai (opsional)
+
+Pengingat masa berlaku bisa dikirim lewat [email](#pengingat-lewat-email-opsional), [Telegram](#pengingat-lewat-telegram-opsional), atau [Google Kalender](#sinkron-ke-google-kalender-opsional).
+
+---
+
 ## Fitur
 
 - Foto dokumen langsung dari HP. Beberapa foto digabung menjadi satu PDF.
@@ -21,59 +112,6 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Profil dan avatar untuk setiap anggota keluarga.
 - Tujuh tema, termasuk mode gelap.
 - Ikon dan avatar yang bergerak. Bisa dimatikan di menu Akun.
-
-Ingin melihat dulu? Buka aplikasinya, lalu klik **Coba dengan data contoh**.
-
-## Isi repositori
-
-| File | Fungsi |
-|---|---|
-| `index.html` | Aplikasinya |
-| `Kode.gs` | Skrip penghubung yang dipasang di Google Sheets |
-| `pdfjs/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 dari Mozilla (lisensi Apache 2.0), untuk pratinjau PDF |
-
-## Tutorial pemasangan
-
-Yang diperlukan: laptop dan akun Gmail pribadi. Akun kantor atau sekolah kadang membatasi langkah 3.
-
-### 1. Pasang skrip di spreadsheet
-
-1. Buat spreadsheet kosong di [sheets.new](https://sheets.new). Biarkan privat, tidak perlu dibagikan.
-2. Buka **Ekstensi > Apps Script**.
-3. Hapus isi editor, lalu tempel seluruh isi [`Kode.gs`](Kode.gs).
-4. Simpan dengan **Ctrl + S**.
-
-### 2. Siapkan spreadsheet
-
-1. Kembali ke spreadsheet dan muat ulang halamannya.
-2. Tunggu menu **Arsip Keluarga** muncul, lalu klik **Siapkan**.
-3. Beri izin. Jika muncul peringatan bahwa Google belum memverifikasi aplikasi ini, pilih **Lanjutan**, lalu lanjutkan. Peringatan itu muncul karena skripnya dipasang sendiri.
-4. Jika kode belum muncul setelah memberi izin, klik **Siapkan** sekali lagi.
-5. Catat **kode keluarga** yang muncul.
-
-Semua sheet, kolom, dan folder Drive **Arsip Dokumen Keluarga** dibuat otomatis.
-
-### 3. Deploy skrip
-
-1. Di Apps Script, klik **Deploy > Deployment baru**.
-2. Klik ikon roda gigi, lalu pilih **Aplikasi web**.
-3. Isi pengaturannya:
-   - **Jalankan sebagai:** Saya
-   - **Yang memiliki akses:** Siapa saja (bukan "Siapa saja yang memiliki Akun Google")
-4. Klik **Deploy**, lalu salin link yang berakhiran `/exec`.
-
-### 4. Hubungkan aplikasi
-
-1. Buka aplikasinya.
-2. Tempel link `/exec` dan kode keluarga, lalu klik **Hubungkan**.
-3. Tambahkan nama anggota keluarga dan pilih profil Anda.
-
-Di perangkat lain, ulangi langkah 4 dengan link dan kode yang sama.
-
-### 5. Pasang di layar utama HP (opsional)
-
-- **Android (Chrome):** menu titik tiga > **Tambahkan ke layar utama**.
-- **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**.
 
 ## Memperbarui dokumen seperti STNK
 
@@ -144,6 +182,15 @@ Jangan mengubah kolom ID, ID File, Avatar, Telegram, Pengingat Terkirim, dan Tel
 4. Pada **Versi**, pilih **Versi baru**, lalu klik **Deploy**.
 
 Jangan memilih **Deployment baru**, karena link `/exec` akan berubah.
+
+## Isi repositori
+
+| File | Fungsi |
+|---|---|
+| `index.html` | Aplikasinya |
+| `Kode.gs` | Skrip penghubung yang dipasang di Google Sheets |
+| `gambar/` | Gambar panduan di halaman ini |
+| `pdfjs/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 dari Mozilla (lisensi Apache 2.0), untuk pratinjau PDF |
 
 ## Memasang aplikasi di GitHub Pages
 
