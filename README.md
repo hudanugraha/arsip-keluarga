@@ -6,6 +6,9 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 
 - Foto dokumen langsung dari HP. Beberapa foto digabung menjadi satu PDF.
 - Unggah file dari perangkat, atau salin dari link Google Drive.
+- Potong dan luruskan foto dokumen yang miring sebelum disimpan.
+- Riwayat versi: STNK atau SIM yang lama tetap bisa dibuka setelah diperbarui.
+- Terbuka seketika. Daftar dan dokumen yang pernah dibuka disimpan di perangkat.
 - Pratinjau PDF dan foto di dalam aplikasi, tanpa mengunduh.
 - Bagikan file langsung ke WhatsApp, email, dan aplikasi lain.
 - Kategori, pencarian, dan saringan menurut pemilik.
@@ -69,6 +72,12 @@ Di perangkat lain, ulangi langkah 4 dengan link dan kode yang sama.
 
 - **Android (Chrome):** menu titik tiga > **Tambahkan ke layar utama**.
 - **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**.
+
+## Memperbarui dokumen seperti STNK
+
+Buka dokumennya, tekan **Perbarui versi**, lalu tambahkan file dan tanggal yang baru. Versi sebelumnya pindah ke **Riwayat versi** di halaman yang sama dan tetap bisa dilihat, dibagikan, atau dihapus.
+
+Untuk memperbaiki salah ketik atau hasil foto yang kurang jelas, gunakan **Ubah**. Saat file diganti lewat **Ubah**, hilangkan centang **simpan yang lama di Riwayat versi** jika file sebelumnya tidak diperlukan.
 
 ## Pengingat lewat email (opsional)
 
@@ -158,6 +167,7 @@ Aplikasi akan tersedia di `https://NAMA-AKUN.github.io/arsip-keluarga/`.
 
 - **Jaga link `/exec` dan kode keluarga.** Siapa pun yang punya keduanya bisa membuka semua dokumen. Jangan menuliskannya di repositori, issue, atau tempat umum.
 - Link dan kode tersimpan tanpa enkripsi di browser perangkat yang dipakai. Gunakan hanya di perangkat pribadi.
+- Salinan daftar dan dokumen yang pernah dibuka juga tersimpan di browser, paling banyak sekitar 100 MB. Di perangkat yang dipakai bersama, matikan **Simpan salinan di perangkat ini** di menu Akun. **Putuskan perangkat ini** juga menghapusnya.
 - Jika perangkat hilang atau kode bocor, pilih **Arsip Keluarga > Ganti kode keluarga** di spreadsheet. Kode lama langsung tidak berlaku.
 - File yang sudah dibagikan tidak bisa ditarik kembali. Periksa penerimanya sebelum mengirim.
 - Pemisahan dokumen per profil hanya soal tampilan. Setiap orang yang punya kode bisa berpindah profil.

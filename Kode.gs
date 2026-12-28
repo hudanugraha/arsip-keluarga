@@ -3,13 +3,14 @@
  * Tempel seluruh isi file ini di spreadsheet kosong: Ekstensi > Apps Script.
  */
 
-const VERSI = 7; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
+const VERSI = 8; // aplikasi memeriksa angka ini untuk tahu apakah skrip sudah diperbarui
 
 const SKEMA = {
   Dokumen: ['ID', 'Nama', 'Kategori', 'Pemilik', 'Tanggal Terbit', 'Berlaku Sampai', 'Lokasi Asli',
     'Tag', 'Catatan', 'Nama File', 'Link File', 'ID File', 'Dibuat', 'Diubah', 'Link Luar', 'Pengingat Terkirim', 'Telegram Terkirim'],
   Anggota: ['Nama', 'Avatar', 'Email', 'Telegram'],
   Kategori: ['Nama', 'Tampil Untuk'],
+  Riwayat: ['ID', 'ID Dokumen', 'Tanggal Terbit', 'Berlaku Sampai', 'Nama File', 'Link File', 'ID File', 'Disimpan'],
 };
 
 // "Pemilik" = hanya tampil di profil pemiliknya. "Semua" = tampil di semua profil.
@@ -454,7 +455,7 @@ function doPost(e) {
     const kode = PropertiesService.getScriptProperties().getProperty('KODE');
     if (!kode) throw new Error('Spreadsheet belum disiapkan. Jalankan menu Arsip Keluarga > Siapkan.');
     if (String(minta.kode || '').trim().toUpperCase() !== kode) throw new Error('Kode keluarga salah.');
-    const aksi = { muat: muat_, simpan: simpan_, hapus: hapus_, file: file_, tambahAnggota: tambahAnggota_, avatar: avatar_ };
+    const aksi = { muat: muat_, simpan: simpan_, hapus: hapus_, file: file_, tambahAnggota: tambahAnggota_, avatar: avatar_, hapusVersi: hapusVersi_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, minta.aksi)) throw new Error('Perintah tidak dikenal.');
     hasil = { ok: true, data: aksi[minta.aksi](minta.data || {}) };
   } catch (err) {
@@ -475,6 +476,7 @@ function muat_() {
     kategori: baca_('Kategori').filter(r => r['Nama'])
       .map(r => ({ nama: r['Nama'], pribadi: r['Tampil Untuk'].trim().toLowerCase() === 'pemilik' })),
     dokumen: baca_('Dokumen').filter(r => r['ID'] && r['Nama']).map(untukAplikasi_),
+    riwayat: baca_('Riwayat').filter(r => r['ID'] && r['ID Dokumen']).map(versiUntukAplikasi_),
   };
 }
 
@@ -505,6 +507,10 @@ function simpan_(data) {
 
   return denganKunci_(() => {
     const lama = baca_('Dokumen').find(r => r['ID'] === id);
+    const idVersi = /^[\w-]{8,64}$/.test(data.idVersi || '') ? data.idVersi : Utilities.getUuid();
+    // Permintaan yang sama datang dua kali, misalnya karena koneksi putus sebelum jawabannya sampai.
+    const sudah = lama && baca_('Riwayat').find(r => r['ID'] === idVersi);
+    if (sudah) return Object.assign(untukAplikasi_(lama), { riwayatBaru: versiUntukAplikasi_(sudah) });
     const sekarang = new Date().toISOString();
     const baris = Object.assign({}, lama || { ID: id, Dibuat: sekarang }, isian, { Diubah: sekarang });
     let fileBaru = null;
@@ -514,14 +520,24 @@ function simpan_(data) {
       baris['Link File'] = fileBaru.getUrl();
       baris['ID File'] = fileBaru.getId();
     }
+    // File lama disimpan sebagai versi sebelumnya, kecuali aplikasi meminta sebaliknya (data.riwayat === false).
+    const simpanLama = lama && (lama['ID File'] ? fileBaru && data.riwayat !== false : data.versiBaru === true);
+    let versi = null;
     try {
+      if (simpanLama) {
+        versi = { 'ID': idVersi, 'ID Dokumen': id, 'Tanggal Terbit': lama['Tanggal Terbit'], 'Berlaku Sampai': lama['Berlaku Sampai'],
+          'Nama File': lama['Nama File'], 'Link File': lama['Link File'], 'ID File': lama['ID File'], 'Disimpan': sekarang };
+        tulis_('Riwayat', versi);
+      }
       tulis_('Dokumen', baris, lama && lama._baris);
     } catch (err) {
       if (fileBaru) fileBaru.setTrashed(true);
+      const batal = versi && baca_('Riwayat').find(r => r['ID'] === idVersi);
+      if (batal) tabel_('Riwayat').deleteRow(batal._baris);
       throw err;
     }
-    if (fileBaru && lama) buangFile_(lama['ID File']);
-    return untukAplikasi_(baris);
+    if (fileBaru && lama && !versi) buangFile_(lama['ID File']);
+    return Object.assign(untukAplikasi_(baris), { riwayatBaru: versi && versiUntukAplikasi_(versi) });
   });
 }
 
@@ -565,12 +581,27 @@ function hapus_(data) {
     if (!lama) return true;
     tabel_('Dokumen').deleteRow(lama._baris);
     buangFile_(lama['ID File']); // masuk ke Sampah Drive, masih bisa dipulihkan
+    // Dari bawah ke atas, supaya nomor baris yang belum dihapus tidak bergeser.
+    baca_('Riwayat').filter(r => r['ID Dokumen'] === data.id).reverse().forEach(r => {
+      tabel_('Riwayat').deleteRow(r._baris);
+      buangFile_(r['ID File']);
+    });
+    return true;
+  });
+}
+
+function hapusVersi_(data) {
+  return denganKunci_(() => {
+    const versi = baca_('Riwayat').find(r => r['ID'] === data.id);
+    if (!versi) return true;
+    tabel_('Riwayat').deleteRow(versi._baris);
+    buangFile_(versi['ID File']);
     return true;
   });
 }
 
 function file_(data) {
-  const dok = baca_('Dokumen').find(r => r['ID'] === data.id);
+  const dok = baca_(data.versi ? 'Riwayat' : 'Dokumen').find(r => r['ID'] === (data.versi || data.id));
   if (!dok || !dok['ID File']) throw new Error('Dokumen ini tidak punya file.');
   const blob = DriveApp.getFileById(dok['ID File']).getBlob();
   return { nama: dok['Nama File'], jenis: blob.getContentType(), isi: Utilities.base64Encode(blob.getBytes()) };
@@ -603,9 +634,15 @@ function avatar_(data) {
 /* ---------- Pembantu ---------- */
 
 function untukAplikasi_(r) {
-  const d = { id: r['ID'], adaFile: !!r['ID File'], namaFile: r['Nama File'] || '' };
+  // "cap" berubah bila filenya diganti, jadi aplikasi tahu salinan di perangkat sudah usang.
+  const d = { id: r['ID'], adaFile: !!r['ID File'], namaFile: r['Nama File'] || '', cap: (r['ID File'] || '').slice(-12) };
   KOLOM_ISIAN.forEach(k => { d[k] = r[k] || ''; });
   return d;
+}
+
+function versiUntukAplikasi_(r) {
+  return { id: r['ID'], dok: r['ID Dokumen'], terbit: r['Tanggal Terbit'] || '', berlaku: r['Berlaku Sampai'] || '', disimpan: r['Disimpan'],
+    adaFile: !!r['ID File'], namaFile: r['Nama File'] || '', cap: (r['ID File'] || '').slice(-12) };
 }
 
 function denganKunci_(kerja) {

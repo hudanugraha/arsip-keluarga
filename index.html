@@ -71,7 +71,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:60
 .thumbs{display:flex;flex-wrap:wrap;gap:10px}
 .thumb{position:relative;width:76px;height:100px;border-radius:6px;background:var(--card);color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700}
 .thumb img{width:100%;height:100%;object-fit:cover;border-radius:6px}
-.thumb button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;background:var(--amber);color:var(--onamber);display:grid;place-items:center}
+.thumb [data-potong]{width:100%;height:100%;padding:0;border-radius:6px}
+.thumb [data-buang]{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;background:var(--amber);color:var(--onamber);display:grid;place-items:center}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 20px}dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere;white-space:pre-line}
 .err{color:var(--red);font-weight:600}
 .empty{text-align:center;padding:34px 16px}
@@ -103,6 +104,23 @@ nav .add{width:56px;height:56px;min-width:0;border-radius:18px;background:var(--
 #lihat.penuh #alat{bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#isi canvas,#isi img{width:min(var(--z,100%),calc(var(--n,1)*820px))}}
 #pratinjau{display:grid;place-items:center}
+#potong{position:fixed;inset:0;z-index:4;background:#101413;color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));gap:12px}
+#potong .row span{font-size:13px;color:#C9DAD6}
+#meja{flex:1;min-height:0;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#meja>canvas:first-child{position:absolute}
+#meja svg{position:absolute;inset:0;width:100%;height:100%;stroke-linejoin:round;pointer-events:none}
+.sudut{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;display:grid;place-items:center;border-radius:50%;cursor:grab;touch-action:none}
+.sudut::before{content:'';width:24px;height:24px;border-radius:50%;background:#FFD978;border:4px solid #fff;box-shadow:0 1px 6px #0009}
+#lup{position:absolute;top:0;width:124px;height:124px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 18px #000a;pointer-events:none}
+#potong p{font-size:14px;text-align:center;color:#C9DAD6}
+#potong .aksi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:560px;margin:auto}
+#potong .btn{padding:0 10px;background:#2A3B37;color:#fff}#potong .btn.utama{background:#FFD978;color:#12302B;grid-column:1/-1}
+.cepat{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none}
+.cepat button{flex:none;width:132px;background:var(--card);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:9px}
+.cepat b{display:block;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.centang{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+.centang input{width:22px;height:22px;flex:none;accent-color:var(--amber)}
+[data-memuat] [data-aksi=segarkan] svg{animation:putar 1s linear infinite}
 #tirai{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:16px;background:color-mix(in srgb,var(--ground) 82%,transparent);backdrop-filter:blur(3px);cursor:wait}
 #tirai i{width:52px;height:52px;border-radius:50%;border:6px solid var(--chip);border-top-color:var(--green);animation:putar .8s linear infinite}
 .btn.maju{position:relative;overflow:hidden;background:var(--chip);color:var(--ink);opacity:1}
@@ -143,6 +161,14 @@ img.av{animation:a-foto 5s ease-in-out infinite}
 <body>
 <main id="app"></main>
 <nav id="nav" aria-label="Menu utama" hidden></nav>
+<div id="potong" role="dialog" aria-modal="true" aria-labelledby="potongJudul" hidden>
+  <div class="row"><h2 id="potongJudul">Sesuaikan foto</h2><span id="potongKe"></span></div>
+  <div id="meja"><canvas></canvas><svg aria-hidden="true"><path fill="#000" fill-opacity=".55" fill-rule="evenodd" stroke="none"/><polygon fill="none" stroke="#FFD978" stroke-width="3"/></svg>
+    <button class="sudut" data-sudut="0" aria-label="Sudut kiri atas"></button><button class="sudut" data-sudut="1" aria-label="Sudut kanan atas"></button><button class="sudut" data-sudut="2" aria-label="Sudut kanan bawah"></button><button class="sudut" data-sudut="3" aria-label="Sudut kiri bawah"></button>
+    <canvas id="lup" width="248" height="248" hidden></canvas></div>
+  <p>Geser keempat titik ke sudut dokumen. Foto yang miring akan diluruskan.</p>
+  <div class="aksi"><button class="btn" data-edit="batal">Batal</button><button class="btn" data-edit="putar">Putar</button><button class="btn" data-edit="utuh">Foto utuh</button><button class="btn utama" data-edit="pakai">Pakai foto</button></div>
+</div>
 <div id="tirai" role="status" hidden><i></i><b></b></div>
 <div id="toast" role="status" hidden></div>
 
@@ -202,12 +228,13 @@ const teksSisa = n => n < 0 ? 'Sudah lewat' : n === 0 ? 'Hari ini' : `${n} hari 
 const badge = d => { const n = sisaHari(d); return n === null || n > 90 ? '' : `<span class="badge ${n < 0 ? 'late' : ''}">${teksSisa(n)}</span>`; };
 
 /* ---------- Data ---------- */
-const S = { url: bacaLokal('arsip.url'), kode: bacaLokal('arsip.kode'), profil: bacaLokal('arsip.profil'), demo: false, data: null, rute: ['beranda'], pemilik: '', cari: '' };
-let halaman = [], blobUrl = null, idForm = null;
+const S = { url: bacaLokal('arsip.url'), kode: bacaLokal('arsip.kode'), profil: bacaLokal('arsip.profil'), demo: false, data: null, rute: ['beranda'], pemilik: '', cari: '', rev: 0, terakhirMuat: 0, terakhir: JSON.parse(bacaLokal('arsip.terakhir') || '[]') };
+let halaman = [], blobUrl = null, idForm = null, idVersi = null;
 const TANPA = 'Belum dikategorikan';
 
 async function api(aksi, data = {}) {
   if (S.demo) return demo(aksi, data);
+  if (aksi !== 'muat' && aksi !== 'file') S.rev++; // data yang sedang dimuat di belakang jadi usang
   let res, teks;
   try {
     // text/plain dipakai agar browser tidak mengirim preflight, yang tidak dilayani Apps Script.
@@ -216,6 +243,7 @@ async function api(aksi, data = {}) {
   } catch { throw new Error(await sebabGagal()); }
   let j; try { j = JSON.parse(teks); } catch { throw new Error('Link tidak menjawab dengan benar. Pastikan akses saat Deploy diatur ke "Siapa saja".'); }
   if (!j.ok) throw new Error(j.pesan);
+  if (aksi !== 'muat' && aksi !== 'file') S.rev++;
   return j.data;
 }
 // Browser menyembunyikan alasan kegagalan. Permintaan kedua (no-cors) menunjukkan apakah Google terjangkau atau tidak.
@@ -225,11 +253,72 @@ async function sebabGagal() {
   catch { return 'Halaman ini tidak bisa menghubungi Google. Jika dibuka dari pratinjau chat, unduh filenya lalu buka dengan Chrome.'; }
   return 'Google terjangkau, tetapi skripnya menolak. Di Apps Script, atur akses Deploy ke "Siapa saja" (bukan "Siapa saja yang memiliki Akun Google"), lalu coba lagi.';
 }
-async function muat() { S.data = await api('muat'); }
+async function muat() { S.data = await api('muat'); S.terakhirMuat = Date.now(); simpanDaftar(); }
+
+/* Salinan di perangkat, supaya aplikasi dan dokumen yang pernah dibuka langsung tampil */
+const bolehSimpan = () => !S.demo && bacaLokal('arsip.simpan') !== 'mati';
+let bukaDB;
+const db = () => bukaDB ??= new Promise((ok, no) => {
+  const q = indexedDB.open('arsip-keluarga', 1);
+  q.onupgradeneeded = () => { q.result.createObjectStore('data'); q.result.createObjectStore('berkas'); };
+  q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error);
+});
+// Semua kegagalan diabaikan: tanpa salinan, aplikasi tetap jalan, hanya lebih lambat.
+async function gudang(laci, cara, ...isi) {
+  try {
+    const t = (await db()).transaction(laci, cara === 'get' ? 'readonly' : 'readwrite');
+    const q = t.objectStore(laci)[cara](...isi);
+    return await new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); });
+  } catch { return undefined; }
+}
+const simpanDaftar = () => { if (S.data && bolehSimpan()) gudang('data', 'put', S.data, 'daftar'); };
+async function hapusSimpanan() { berkas.clear(); await gudang('data', 'clear'); await gudang('berkas', 'clear'); }
+const SIMPAN_MAKS = 100 * 1024 * 1024;
+async function simpanBerkas(kunci, f) {
+  if (!f.cap || !bolehSimpan()) return;
+  const isi = await f.arrayBuffer(), indeks = await gudang('data', 'get', 'indeks') || {};
+  if (!bolehSimpan()) return;
+  indeks[kunci] = { ukuran: f.size, waktu: Date.now() };
+  await gudang('berkas', 'put', { cap: f.cap, nama: f.name, jenis: f.type, isi }, kunci);
+  let total = Object.values(indeks).reduce((n, x) => n + x.ukuran, 0); // yang paling lama tidak dibuka dibuang dulu
+  for (const [k, x] of Object.entries(indeks).sort((a, b) => a[1].waktu - b[1].waktu)) {
+    if (total <= SIMPAN_MAKS || k === kunci) break;
+    total -= x.ukuran; delete indeks[k]; await gudang('berkas', 'delete', k);
+  }
+  await gudang('data', 'put', indeks, 'indeks');
+}
+
+// Memperbarui daftar tanpa menahan layar.
+async function muatDiam() {
+  if (S.demo || !S.data || document.documentElement.hasAttribute('data-memuat')) return;
+  document.documentElement.toggleAttribute('data-memuat', true);
+  try {
+    let baru, rev;
+    do { rev = S.rev; baru = await api('muat'); } while (rev !== S.rev && S.data);
+    if (!S.data || S.demo) return;
+    S.terakhirMuat = Date.now();
+    const lama = S.data; S.data = baru; simpanDaftar();
+    if (JSON.stringify(lama) !== JSON.stringify(baru)) gambarUlang(lama);
+  } catch (err) {
+    if (err.message === 'Kode keluarga salah.') { await hapusSimpanan(); S.data = null; return gagalMulai(err); } // kode sudah diganti
+    toast('Menampilkan data terakhir. ' + err.message);
+  } finally { document.documentElement.toggleAttribute('data-memuat', false); }
+}
+function gambarUlang(lama) {
+  const [r, arg] = S.rute, y = scrollY;
+  if (menyimpan || sedangPenuh() || E || !['beranda', 'kategori', 'pengingat', 'dok'].includes(r)) return; // jangan mengganggu form atau pratinjau
+  if (r === 'dok') {
+    const inti = x => JSON.stringify([x.dokumen.find(d => d.id === arg), versiDari(arg, x)]);
+    if (inti(lama) === inti(S.data)) return;
+  }
+  if (document.activeElement?.id === 'cari') $('#hasil').innerHTML = hasil(); else { tampil(); scrollTo(0, y); }
+}
+addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.terakhirMuat > 3e5) muatDiam(); });
 
 const kategoriDok = d => S.data.kategori.some(k => k.nama === d.Kategori) ? d.Kategori : TANPA;
 const pribadi = nama => !!S.data.kategori.find(k => k.nama === nama)?.pribadi;
 const terlihat = () => S.data.dokumen.filter(d => !pribadi(d.Kategori) || d.Pemilik === S.profil || d.Pemilik === 'Keluarga');
+const versiDari = (id, data = S.data) => (data.riwayat || []).filter(v => v.dok === id).sort((a, b) => b.disimpan.localeCompare(a.disimpan));
 const segera = () => terlihat().filter(d => { const n = sisaHari(d); return n !== null && n <= 90; }).sort((a, b) => sisaHari(a) - sisaHari(b));
 
 /* Data contoh, hanya di memori */
@@ -238,21 +327,27 @@ function demo(aksi, x) {
   const hari = n => { const t = new Date(); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
   const d = (id, Nama, Kategori, Pemilik, b = '', l = 'Map biru', Tag = '') => ({ id, Nama, Kategori, Pemilik, 'Tanggal Terbit': '', 'Berlaku Sampai': b, 'Lokasi Asli': l, Tag, Catatan: '', adaFile: true, namaFile: `${Pemilik} - ${Nama}.pdf` });
   dDemo ??= {
-    versi: 4, avatar: { Ayah: 'beruang', Ibu: 'kelinci', Anak: 'ayam' },
+    versi: 8, riwayat: [{ id: 'versi-contoh', dok: 'contoh09', terbit: '', berlaku: hari(-333), disimpan: hari(-330), adaFile: true, namaFile: 'Keluarga - STNK motor (lama).pdf' }], avatar: { Ayah: 'beruang', Ibu: 'kelinci', Anak: 'ayam' },
     anggota: ['Ayah', 'Ibu', 'Anak'],
     kategori: [['Identitas & keluarga'], ['Kesehatan'], ['Pendidikan', 1], ['Pekerjaan', 1], ['Keuangan & pajak'], ['Aset & kendaraan']].map(([nama, p]) => ({ nama, pribadi: !!p })),
     dokumen: [d('contoh01', 'Kartu Keluarga', 'Identitas & keluarga', 'Keluarga'), d('contoh02', 'KTP', 'Identitas & keluarga', 'Ayah'), d('contoh03', 'SIM C', 'Identitas & keluarga', 'Ayah', hari(14)),
       d('contoh04', 'Paspor', 'Identitas & keluarga', 'Ibu', hari(1580)), d('contoh05', 'Kartu BPJS', 'Kesehatan', 'Keluarga'), d('contoh06', 'Ijazah S1', 'Pendidikan', 'Ayah', '', 'Map hijau', 'lamaran kerja'),
       d('contoh07', 'Rapor kelas 5', 'Pendidikan', 'Anak', '', 'Map kuning'), d('contoh08', 'Kontrak kerja', 'Pekerjaan', 'Ayah'), d('contoh09', 'STNK motor', 'Aset & kendaraan', 'Keluarga', hari(32))],
   };
-  if (aksi === 'muat') return structuredClone(dDemo);
+  if (aksi === 'muat') return JSON.parse(JSON.stringify(dDemo));
   if (aksi === 'tambahAnggota') { dDemo.anggota.push(x.nama); return x.nama; }
   if (aksi === 'avatar') { dDemo.avatar[x.nama] = x.avatar; return x.avatar; }
   if (aksi === 'hapus') { dDemo.dokumen = dDemo.dokumen.filter(i => i.id !== x.id); return true; }
+  if (aksi === 'hapusVersi') { dDemo.riwayat = dDemo.riwayat.filter(i => i.id !== x.id); return true; }
+  if (aksi === 'file' && x.versi) { const v = dDemo.riwayat.find(i => i.id === x.versi); return v._file || contohPDF({ Nama: 'Versi lama', namaFile: v.namaFile }); }
   if (aksi === 'file') { const i = dDemo.dokumen.find(i => i.id === x.id); return i._file || contohPDF(i); }
   if (aksi === 'simpan') {
     const lama = dDemo.dokumen.find(i => i.id === x.id) || { id: x.id, adaFile: false, namaFile: '' };
     const baru = { ...lama, ...x.isian };
+    if (lama.adaFile && x.file && x.riwayat !== false) {
+      const v = { id: x.idVersi, dok: x.id, terbit: lama['Tanggal Terbit'], berlaku: lama['Berlaku Sampai'], disimpan: new Date().toISOString(), adaFile: true, namaFile: lama.namaFile, _file: lama._file || contohPDF(lama) };
+      dDemo.riwayat.push(v); baru.riwayatBaru = { ...v, _file: undefined };
+    } else delete baru.riwayatBaru;
     if (x.file) { baru.adaFile = true; baru.namaFile = x.isian.Nama + (x.file.jenis === 'application/pdf' ? '.pdf' : '.jpg'); baru._file = { ...x.file, nama: baru.namaFile }; }
     dDemo.dokumen = dDemo.dokumen.filter(i => i.id !== x.id).concat(baru);
     return baru;
@@ -271,17 +366,137 @@ async function contohPDF(d) {
 
 /* ---------- Foto menjadi PDF ---------- */
 const bacaBase64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no(new Error('File tidak bisa dibaca.')); r.readAsDataURL(b); });
-async function kecilkan(file) {
+async function kecilkan(file, maks = 2000, mutu = .82) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`Foto "${file.name}" tidak bisa dibuka. Coba format JPG.`)); i.src = url; });
-    const s = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    const s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', mutu));
     return { blob, w: c.width, h: c.height };
   } finally { URL.revokeObjectURL(url); }
 }
+/* Memotong dan meluruskan foto dokumen */
+let E = null, lewatiMundur = null; // E: foto yang sedang disesuaikan
+const UTUH = () => [[0, 0], [1, 0], [1, 1], [0, 1]]; // kiri atas, kanan atas, kanan bawah, kiri bawah
+function putar90(c) {
+  const b = document.createElement('canvas'), g = b.getContext('2d'); b.width = c.height; b.height = c.width;
+  g.translate(b.width, 0); g.rotate(Math.PI / 2); g.drawImage(c, 0, 0); return b;
+}
+async function keKanvas(blob) {
+  const url = URL.createObjectURL(blob), img = new Image(), c = document.createElement('canvas');
+  try { img.src = url; await img.decode(); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); return c; }
+  finally { URL.revokeObjectURL(url); }
+}
+// Bidang segi empat pada foto ditarik menjadi persegi panjang (transformasi perspektif).
+function luruskan(src, titik) {
+  const [p0, p1, p2, p3] = titik.map(([x, y]) => [x * src.width, y * src.height]), jarak = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let W = Math.max(jarak(p0, p1), jarak(p3, p2)), H = Math.max(jarak(p0, p3), jarak(p1, p2));
+  const s = Math.min(1, 2000 / Math.max(W, H)); W = Math.max(1, Math.round(W * s)); H = Math.max(1, Math.round(H * s));
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
+  const lurus = Math.abs(p0[1] - p1[1]) + Math.abs(p3[1] - p2[1]) + Math.abs(p0[0] - p3[0]) + Math.abs(p1[0] - p2[0]) < 1;
+  if (lurus) { g.drawImage(src, p0[0], p0[1], p1[0] - p0[0], p3[1] - p0[1], 0, 0, W, H); return c; }
+  const dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], sx = p0[0] - p1[0] + p2[0] - p3[0], dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1], sy = p0[1] - p1[1] + p2[1] - p3[1];
+  const bagi = dx1 * dy2 - dx2 * dy1, m = (sx * dy2 - dx2 * sy) / bagi, n = (dx1 * sy - sx * dy1) / bagi;
+  const a = p1[0] - p0[0] + m * p1[0], b = p3[0] - p0[0] + n * p3[0], d = p1[1] - p0[1] + m * p1[1], e = p3[1] - p0[1] + n * p3[1];
+  const w = src.width, h = src.height, dari = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer), jadi = g.createImageData(W, H), ke = new Uint32Array(jadi.data.buffer);
+  for (let y = 0, i = 0; y < H; y++) {
+    const v = (y + .5) / H;
+    for (let x = 0; x < W; x++, i++) {
+      const u = (x + .5) / W, t = m * u + n * v + 1;
+      const X = Math.min(w - 1.001, Math.max(0, (a * u + b * v + p0[0]) / t - .5)), Y = Math.min(h - 1.001, Math.max(0, (d * u + e * v + p0[1]) / t - .5));
+      const xi = X | 0, yi = Y | 0, fx = X - xi, fy = Y - yi, o = yi * w + xi, A = dari[o], B = dari[o + 1], C = dari[o + w], D = dari[o + w + 1];
+      const k0 = (1 - fx) * (1 - fy), k1 = fx * (1 - fy), k2 = (1 - fx) * fy, k3 = fx * fy;
+      ke[i] = 0xff000000 | (((A >>> 16 & 255) * k0 + (B >>> 16 & 255) * k1 + (C >>> 16 & 255) * k2 + (D >>> 16 & 255) * k3) << 16)
+        | (((A >>> 8 & 255) * k0 + (B >>> 8 & 255) * k1 + (C >>> 8 & 255) * k2 + (D >>> 8 & 255) * k3) & 255) << 8 | ((A & 255) * k0 + (B & 255) * k1 + (C & 255) * k2 + (D & 255) * k3) & 255;
+    }
+  }
+  g.putImageData(jadi, 0, 0); return c;
+}
+const cembung = t => t.every((p, i) => { const q = t[(i + 1) % 4], z = t[(i + 2) % 4]; return (q[0] - p[0]) * (z[1] - q[1]) - (q[1] - p[1]) * (z[0] - q[0]) > .004; });
+function tataMeja() {
+  if (!E) return;
+  const meja = $('#meja'), c = meja.firstElementChild, R = 26, L = meja.clientWidth - 2 * R, T = meja.clientHeight - 2 * R, s = Math.min(L / E.src.width, T / E.src.height);
+  const w = E.src.width * s, h = E.src.height * s, dpr = Math.min(2, devicePixelRatio || 1);
+  E.kotak = { x: R + (L - w) / 2, y: R + (T - h) / 2, w, h };
+  c.width = w * dpr; c.height = h * dpr; c.style.cssText = `left:${E.kotak.x}px;top:${E.kotak.y}px;width:${w}px;height:${h}px`;
+  c.getContext('2d').drawImage(E.src, 0, 0, c.width, c.height); gambarSudut();
+}
+function gambarSudut() {
+  const k = E.kotak, t = E.titik.map(([x, y]) => [k.x + x * k.w, k.y + y * k.h]);
+  document.querySelectorAll('.sudut').forEach((b, i) => { b.style.left = t[i][0] + 'px'; b.style.top = t[i][1] + 'px'; });
+  $('#meja polygon').setAttribute('points', t.join(' '));
+  $('#meja path').setAttribute('d', `M${k.x} ${k.y}h${k.w}v${k.h}h${-k.w}zM${t.join('L')}z`);
+}
+function geser(i, x, y) {
+  const t = E.titik.map(p => [...p]); t[i] = [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))];
+  if (cembung(t)) { E.titik = t; gambarSudut(); }
+}
+function gambarLup(i) { // kaca pembesar, karena jari menutupi sudutnya
+  const l = $('#lup'), g = l.getContext('2d'), [x, y] = E.titik[i], r = Math.max(E.src.width, E.src.height) * .05;
+  l.hidden = false; l.style.cssText = x < .5 ? 'right:0' : 'left:0';
+  g.fillStyle = '#101413'; g.fillRect(0, 0, 248, 248); g.drawImage(E.src, x * E.src.width - r, y * E.src.height - r, 2 * r, 2 * r, 0, 0, 248, 248);
+  g.strokeStyle = '#FFD978'; g.lineWidth = 4; g.beginPath(); g.moveTo(124, 84); g.lineTo(124, 164); g.moveTo(84, 124); g.lineTo(164, 124); g.stroke();
+}
+async function sesuaikan(foto) {
+  let src = await keKanvas(foto.asal.blob);
+  for (let i = 0; i < foto.putar; i++) src = putar90(src);
+  const hasil = await new Promise(selesai => { E = { src, titik: foto.titik, putar: foto.putar, selesai }; tataMeja(); $('[data-edit=pakai]').focus({ preventScroll: true }); });
+  if (!hasil) return null;
+  const btn = $('[data-edit=pakai]'); btn.disabled = true; btn.textContent = 'Memproses…';
+  await new Promise(ok => setTimeout(ok, 40));
+  try {
+    const c = luruskan(hasil.src, hasil.titik), blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+    return { blob, w: c.width, h: c.height, url: URL.createObjectURL(blob), asal: foto.asal, titik: hasil.titik, putar: hasil.putar };
+  } finally { btn.disabled = false; btn.textContent = 'Pakai foto'; }
+}
+// Menampilkan editor untuk setiap foto. Tombol kembali di HP menutup editor, bukan formnya.
+async function editor(daftarFoto) {
+  const jadi = [], latar = [$('#app'), $('#nav')]; let ditutup = false;
+  try { history.pushState({ ...history.state, potong: true }, ''); } catch {}
+  $('#potong').hidden = false; document.body.style.overflow = 'hidden'; latar.forEach(x => { x.inert = true; });
+  try {
+    for (const [i, f] of daftarFoto.entries()) {
+      $('#potongKe').textContent = daftarFoto.length > 1 ? `Foto ${i + 1} dari ${daftarFoto.length}` : '';
+      const h = await sesuaikan(f); if (!h) { ditutup = true; break; }
+      jadi.push(h);
+    }
+  } finally {
+    E = null; $('#potong').hidden = true; $('#lup').hidden = true; document.body.style.overflow = ''; latar.forEach(x => { x.inert = false; });
+    if (history.state?.potong) await new Promise(ok => { lewatiMundur = ok; history.back(); });
+  }
+  if (ditutup && jadi.length) toast(`${jadi.length} foto ditambahkan`);
+  return jadi;
+}
+function tutupEditor(hasil) { const e = E; E = null; e?.selesai(hasil); }
+{
+  const meja = $('#meja'); let tarik = null;
+  const letak = e => { const k = E.kotak, m = meja.getBoundingClientRect(); return [(e.clientX - m.left - k.x) / k.w, (e.clientY - m.top - k.y) / k.h]; };
+  meja.addEventListener('pointerdown', e => {
+    if (!E || tarik) return;
+    const [x, y] = letak(e), jauh = E.titik.map(p => Math.hypot((p[0] - x) * E.kotak.w, (p[1] - y) * E.kotak.h)), i = jauh.indexOf(Math.min(...jauh));
+    if (jauh[i] > 70) return;
+    tarik = { i, id: e.pointerId, dx: E.titik[i][0] - x, dy: E.titik[i][1] - y }; meja.setPointerCapture(e.pointerId); gambarLup(i);
+  });
+  meja.addEventListener('pointermove', e => { if (!E || tarik?.id !== e.pointerId) return; const [x, y] = letak(e); geser(tarik.i, x + tarik.dx, y + tarik.dy); gambarLup(tarik.i); });
+  for (const n of ['pointerup', 'pointercancel']) meja.addEventListener(n, e => { if (tarik?.id === e.pointerId) { tarik = null; $('#lup').hidden = true; } });
+  meja.addEventListener('keydown', e => {
+    const i = e.target.dataset.sudut, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!E || i === undefined || !d) return;
+    e.preventDefault(); const l = e.shiftKey ? .03 : .006; geser(+i, E.titik[i][0] + d[0] * l, E.titik[i][1] + d[1] * l);
+  });
+  $('#potong').addEventListener('click', e => {
+    const a = e.target.closest('[data-edit]')?.dataset.edit; if (!a || !E) return;
+    if (a === 'batal') tutupEditor(null);
+    if (a === 'pakai') tutupEditor(E);
+    if (a === 'utuh') { E.titik = UTUH(); gambarSudut(); }
+    if (a === 'putar') { E.src = putar90(E.src); E.putar = (E.putar + 1) % 4; const t = E.titik.map(([x, y]) => [1 - y, x]); E.titik = [t[3], t[0], t[1], t[2]]; tataMeja(); }
+  });
+  addEventListener('resize', tataMeja);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && E) tutupEditor(null); });
+}
+
 async function buatPDF(foto) {
   const enc = new TextEncoder(), bagian = [], posisi = []; let pj = 0;
   const tulis = x => { const b = typeof x === 'string' ? enc.encode(x) : x; bagian.push(b); pj += b.length; };
@@ -348,13 +563,22 @@ async function fotoAvatar(file) {
 /* ---------- Pratinjau dan bagikan ---------- */
 const berkas = new Map(); // file yang sudah diambil, hanya di memori, paling banyak 5
 const GAMBAR = ['image/jpeg', 'image/png', 'image/webp'];
-async function ambilBerkas(id) {
-  if (!berkas.has(id)) {
-    const f = await api('file', { id });
-    berkas.set(id, new File([Uint8Array.from(atob(f.isi), c => c.charCodeAt(0))], f.nama, { type: f.jenis }));
-    if (berkas.size > 5) berkas.delete(berkas.keys().next().value);
+// Kunci berkas: ID dokumen, atau "v:" diikuti ID versi untuk versi lama.
+async function ambilBerkas(kunci) {
+  const versi = kunci.startsWith('v:') ? kunci.slice(2) : null, x = versi ? (S.data.riwayat || []).find(v => v.id === versi) : S.data.dokumen.find(d => d.id === kunci);
+  const cap = x?.cap || '', ada = berkas.get(kunci);
+  if (ada && ada.cap === cap) return ada;
+  const lokal = cap && bolehSimpan() ? await gudang('berkas', 'get', kunci) : null;
+  let f;
+  if (lokal?.cap === cap && lokal.isi) f = new File([lokal.isi], lokal.nama, { type: lokal.jenis });
+  else {
+    const j = await api('file', versi ? { versi } : { id: kunci });
+    f = new File([Uint8Array.from(atob(j.isi), c => c.charCodeAt(0))], j.nama, { type: j.jenis });
   }
-  return berkas.get(id);
+  f.cap = cap; berkas.set(kunci, f);
+  if (berkas.size > 5) berkas.delete(berkas.keys().next().value);
+  simpanBerkas(kunci, f);
+  return f;
 }
 // File diambil begitu halaman dibuka: menu bagikan hanya boleh muncul sesaat setelah tombol ditekan,
 // jadi tidak bisa menunggu unduhan.
@@ -474,6 +698,7 @@ const V = {
     const s = segera(), orang = ['Keluarga', ...S.data.anggota];
     return `<div class="row"><h1 style="flex:1">Dokumen keluarga</h1><button class="icon" style="background:var(--card)" data-aksi="segarkan" aria-label="Muat ulang data">${ikon('refresh', 20)}</button><button class="icon" data-ke="avatar" aria-label="Ganti avatar ${esc(S.profil)}">${wajah(S.profil, 44)}</button></div>
     <label class="search">${ikon('search', 20)}<input id="cari" type="search" aria-label="Cari dokumen" placeholder="Cari nama, tag, atau lokasi" value="${esc(S.cari)}"></label>
+    ${bukaCepat()}
     <div class="chips" role="group" aria-label="Saring menurut pemilik"><button class="chip" data-pemilik="" aria-pressed="${!S.pemilik}">Semua</button>${orang.map(a => `<button class="chip" data-pemilik="${esc(a)}" aria-pressed="${S.pemilik === a}">${a === 'Keluarga' ? '' : wajah(a, 30)}${esc(a)}</button>`).join('')}</div>
     ${s.length ? `<section class="warn"><h2>Perlu diperpanjang</h2>${s.slice(0, 3).map(d => `<button data-ke="dok|${esc(d.id)}"><span>${esc(d.Nama)}${d.Pemilik ? ` (${esc(d.Pemilik)})` : ''}</span><b>${teksSisa(sisaHari(d))}</b></button>`).join('')}</section>` : ''}
     <div id="hasil" style="display:flex;flex-direction:column;gap:12px">${hasil()}</div>`;
@@ -484,14 +709,20 @@ const V = {
   dok: id => {
     const d = S.data.dokumen.find(x => x.id === id); if (!d) return kepala('Dokumen') + '<div class="card empty">Dokumen ini sudah dihapus.</div>';
     const isi = [['Kategori', kategoriDok(d)], ['Pemilik', d.Pemilik], ['Tanggal terbit', tanggal(d['Tanggal Terbit'])], ['Berlaku sampai', tanggal(d['Berlaku Sampai'])], ['Lokasi asli', d['Lokasi Asli']], ['Tag', d.Tag], ['Catatan', d.Catatan]].filter(x => x[1]);
-    return kepala(d.Nama) + (badge(d) ? `<div>${badge(d)}</div>` : '') + (d.adaFile ? `<div id="lihat"><div id="isi" tabindex="0" role="region" aria-label="Pratinjau dokumen"><div class="info" role="status"><i></i>Memuat pratinjau…</div></div>
-      <div id="alat" hidden><button class="icon hanya-penuh" data-aksi="kecil" aria-label="Perkecil">${ikon('minus')}</button><button class="icon hanya-penuh" data-aksi="besar" aria-label="Perbesar">${ikon('plus')}</button><button class="icon hanya-kecil" data-aksi="penuh" aria-label="Lihat satu layar penuh">${ikon('besar')}</button><button class="icon hanya-penuh" data-aksi="tutup" aria-label="Tutup layar penuh">${ikon('x')}</button></div></div>
-    <div class="two"><button class="btn" data-aksi="bagikan" data-id="${esc(id)}" disabled>${ikon('share')}Bagikan</button><button class="btn alt" data-aksi="unduh" data-id="${esc(id)}" disabled>${ikon('unduh')}Unduh</button></div>` : '') + `<div class="card"><dl>${isi.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+    return kepala(d.Nama) + (badge(d) ? `<div>${badge(d)}</div>` : '') + (d.adaFile ? panelBerkas(id) : '') + `<div class="card"><dl>${isi.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
     ${!d.adaFile && !d['Link Luar'] ? '<p class="soft">Belum ada file untuk dokumen ini.</p>' : ''}
     ${linkAman(d['Link Luar']) ? `<a class="btn ${d.adaFile ? 'alt' : ''}" href="${esc(d['Link Luar'])}" target="_blank" rel="noopener noreferrer">${ikon('link')}${/^https:\/\/(drive|docs)\.google\.com\//i.test(d['Link Luar']) ? 'Buka file asal' : 'Buka link'}</a>` : ''}
-    <button class="btn alt" data-ke="ubah|${esc(id)}">Ubah</button><button class="btn bad" data-aksi="hapus" data-id="${esc(id)}">Hapus dokumen</button>`;
+    ${versiDari(id).length ? `<section><h2 style="margin-bottom:10px">Riwayat versi</h2><div class="list">${versiDari(id).map(barisVersi).join('')}</div></section>` : ''}
+    <div class="two"><button class="btn alt" data-ke="perbarui|${esc(id)}">Perbarui versi</button><button class="btn alt" data-ke="ubah|${esc(id)}">Ubah</button></div><button class="btn bad" data-aksi="hapus" data-id="${esc(id)}">Hapus dokumen</button>`;
   },
 
+  versi: idv => {
+    const v = (S.data.riwayat || []).find(x => x.id === idv), d = v && S.data.dokumen.find(x => x.id === v.dok); if (!d) return kepala('Versi lama') + '<div class="card empty">Versi ini sudah dihapus.</div>';
+    const isi = [['Tanggal terbit', tanggal(v.terbit)], ['Berlaku sampai', tanggal(v.berlaku)], ['Diganti', tanggal(v.disimpan.slice(0, 10))]].filter(x => x[1]);
+    return kepala(d.Nama) + `<div><span class="badge">Versi lama</span></div>` + (v.adaFile ? panelBerkas('v:' + idv) : '<p class="soft">Versi ini tidak punya file.</p>') + `<div class="card"><dl>${isi.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+    <button class="btn bad" data-aksi="hapusVersi" data-id="${esc(idv)}">Hapus versi ini</button>`;
+  },
+  perbarui: id => { const d = S.data.dokumen.find(x => x.id === id); return d ? formVersi(d) : V.dok(id); },
   tambah: k => formDok({ Kategori: k || '', Pemilik: S.pemilik || S.profil }),
   ubah: id => { const d = S.data.dokumen.find(x => x.id === id); return d ? formDok(d) : V.dok(id); },
   pengingat: () => `<h1>Pengingat</h1><p class="soft">Dokumen yang sudah lewat atau habis dalam 90 hari.</p>` + daftar(segera(), 'Tidak ada yang perlu diperpanjang.'),
@@ -499,9 +730,17 @@ const V = {
     <button class="btn alt" data-pilih="foto">${ikon('camera')}Unggah foto sendiri</button><input type="file" id="foto" accept="image/*" hidden><button class="btn bad" data-avatar="">Pakai huruf awal nama</button></section>
     <button class="btn" data-aksi="simpanAvatar">Simpan avatar</button><p class="soft">Avatar terlihat oleh semua anggota keluarga.</p>`,
   akun: () => `<h1>Akun</h1><section class="card"><h2>Tema</h2><div class="tema">${TEMA.map(([k, t]) => `<button data-tema="${k}" aria-pressed="${k === document.documentElement.dataset.tema}"><i aria-hidden="true"><span style="background:var(--green)"></span><span style="background:var(--chip)"></span><span style="background:var(--amber)"></span></i>${t}</button>`).join('')}</div><label class="saklar">Ikon dan avatar bergerak<input type="checkbox" role="switch" id="gerak" ${gerakMati() ? '' : 'checked'}></label>${matchMedia('(prefers-reduced-motion: reduce)').matches ? '<p class="soft">Animasi sedang dimatikan oleh pengaturan perangkat ini.</p>' : ''}<p class="soft">Tema dan animasi hanya berlaku di perangkat ini.</p></section><section class="card"><div class="row" style="justify-content:flex-start">${wajah(S.profil, 72)}<div><h2>${esc(S.profil)}</h2><p class="soft">Profil di perangkat ini</p></div></div><button class="btn alt" data-ke="avatar">Ganti avatar</button><p class="soft">Pakai profil lain:</p><div class="chips">${S.data.anggota.map(a => `<button class="chip" data-profil="${esc(a)}" aria-pressed="${a === S.profil}">${wajah(a, 30)}${esc(a)}</button>`).join('')}</div></section>
-    ${formAnggota()}<section class="card"><h2>${S.demo ? 'Data contoh' : 'Terhubung ke spreadsheet'}</h2><p>${S.demo ? 'Perubahan hilang saat halaman ditutup.' : 'Kategori dan nama anggota juga bisa diubah langsung di spreadsheet.'}</p><button class="btn alt" data-aksi="putus">${S.demo ? 'Hubungkan spreadsheet' : 'Putuskan perangkat ini'}</button></section>`,
+    ${formAnggota()}<section class="card"><h2>${S.demo ? 'Data contoh' : 'Terhubung ke spreadsheet'}</h2>${S.demo ? '' : `<label class="saklar">Simpan salinan di perangkat ini<input type="checkbox" role="switch" id="simpan" ${bolehSimpan() ? 'checked' : ''}></label><p class="soft">Dokumen yang pernah dibuka langsung tampil tanpa menunggu. Matikan di perangkat yang dipakai bersama orang lain.</p>`}<p>${S.demo ? 'Perubahan hilang saat halaman ditutup.' : 'Kategori dan nama anggota juga bisa diubah langsung di spreadsheet.'}</p><button class="btn alt" data-aksi="putus">${S.demo ? 'Hubungkan spreadsheet' : 'Putuskan perangkat ini'}</button></section>`,
 };
 
+const panelBerkas = id => `<div id="lihat"><div id="isi" tabindex="0" role="region" aria-label="Pratinjau dokumen"><div class="info" role="status"><i></i>Memuat pratinjau…</div></div>
+      <div id="alat" hidden><button class="icon hanya-penuh" data-aksi="kecil" aria-label="Perkecil">${ikon('minus')}</button><button class="icon hanya-penuh" data-aksi="besar" aria-label="Perbesar">${ikon('plus')}</button><button class="icon hanya-kecil" data-aksi="penuh" aria-label="Lihat satu layar penuh">${ikon('besar')}</button><button class="icon hanya-penuh" data-aksi="tutup" aria-label="Tutup layar penuh">${ikon('x')}</button></div></div>
+    <div class="two"><button class="btn" data-aksi="bagikan" data-id="${esc(id)}" disabled>${ikon('share')}Bagikan</button><button class="btn alt" data-aksi="unduh" data-id="${esc(id)}" disabled>${ikon('unduh')}Unduh</button></div>`;
+const barisVersi = v => `<button class="doc" data-ke="versi|${esc(v.id)}"><span class="fico" style="background:#66756F">${ikon('file', 20)}</span><span class="t"><b>${v.berlaku ? 'Berlaku sampai ' + esc(tanggal(v.berlaku)) : v.terbit ? 'Terbit ' + esc(tanggal(v.terbit)) : 'Versi lama'}</b><span class="soft">Diganti ${esc(tanggal(v.disimpan.slice(0, 10)))}${v.adaFile ? '' : ' · tanpa file'}</span></span></button>`;
+function bukaCepat() {
+  const lihat = terlihat(), a = S.terakhir.map(id => lihat.find(d => d.id === id)).filter(Boolean).slice(0, 6);
+  return a.length ? `<section aria-label="Terakhir dibuka"><h2 style="margin-bottom:10px">Terakhir dibuka</h2><div class="cepat">${a.map(d => `<button data-ke="dok|${esc(d.id)}"><span class="fico" style="background:${warna(kategoriDok(d))}">${ikon(kategoriDok(d).toLowerCase(), 22)}</span><span><b>${esc(d.Nama)}</b><span class="soft">${esc(d.Pemilik || 'Tanpa pemilik')}</span></span></button>`).join('')}</div></section>` : '';
+}
 const linkAman = l => /^https:\/\/\S+$/i.test(l || '');
 const formAnggota = () => `<form class="card" data-form="anggota"><label class="f">Tambah anggota<input name="nama" required maxlength="40" placeholder="Nama panggilan" autocomplete="off"></label><p class="err" role="alert" hidden></p><button class="btn alt">Tambah</button></form>`;
 const saring = () => terlihat().filter(d => !S.pemilik || d.Pemilik === S.pemilik);
@@ -511,15 +750,25 @@ function hasil() {
   const nama = S.data.kategori.map(k => k.nama); if (docs.some(d => kategoriDok(d) === TANPA)) nama.push(TANPA);
   return `<div class="row"><h2>Kategori</h2><span class="soft">${docs.length} dokumen</span></div><div class="grid">${nama.map(n => `<button class="cat" data-ke="kategori|${esc(n)}"><span class="cico" style="background:${warna(n)};--g:${GERAK[n.toLowerCase()] || 'g-goyang'}">${ikon(n.toLowerCase(), 46)}</span><span><b>${esc(n)}</b><span class="soft">${docs.filter(d => kategoriDok(d) === n).length} dokumen</span></span></button>`).join('')}</div>`;
 }
+const pilihBerkas = (judul, d, link) => `<section class="drop"><div><b>${judul}</b><p style="font-size:13px;color:var(--dropsoft)">Beberapa foto digabung menjadi satu PDF.</p></div><div class="thumbs" id="thumbs" hidden></div><p id="petunjukFoto" style="font-size:13px;color:var(--dropsoft)" hidden>Ketuk foto untuk memotongnya lagi.</p>
+  <div class="two"><button type="button" class="btn" data-pilih="kamera">${ikon('camera')}Foto</button><button type="button" class="btn alt" data-pilih="berkas">${ikon('file')}Pilih file</button></div>
+  <input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="berkas" accept="application/pdf,image/*" multiple hidden>
+  <label class="f">Atau salin dari link Google Drive<input id="link" style="color:var(--ink)" name="Link Luar" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="1000" value="${esc(link)}" placeholder="https://drive.google.com/..."></label><p style="font-size:13px;color:var(--dropsoft)">Jika file ada di akun lain, bagikan dulu ke akun pemilik arsip. File asli tidak berubah.</p>
+  ${d.adaFile && judul === 'Ganti file' ? '<label class="centang"><input type="checkbox" name="riwayat" checked>Jika file diganti, simpan yang lama di Riwayat versi</label>' : ''}</section>`;
+// Pembaruan seperti STNK: file dan tanggalnya baru, keterangan lain tetap.
+function formVersi(d) {
+  return kepala('Perbarui versi') + `<p><b>${esc(d.Nama)}</b>${d.Pemilik ? ` (${esc(d.Pemilik)})` : ''}. ${d['Berlaku Sampai'] ? `Versi sekarang berlaku sampai ${esc(tanggal(d['Berlaku Sampai']))} dan` : 'Versi sekarang'} akan disimpan di Riwayat versi.</p>
+  <form data-form="dok" data-id="${esc(d.id)}" data-baru="1">${pilihBerkas('File yang baru', d, '')}
+  ${['Nama', 'Kategori', 'Pemilik', 'Lokasi Asli', 'Tag', 'Catatan'].map(k => `<input type="hidden" name="${k}" value="${esc(d[k])}">`).join('')}
+  <div class="two"><label class="f">Tanggal terbit<input name="Tanggal Terbit" type="date"></label><label class="f">Berlaku sampai<input name="Berlaku Sampai" type="date"></label></div>
+  <p class="err" role="alert" hidden></p><button class="btn">Simpan versi baru</button></form>`;
+}
 function formDok(d) {
   const ops = (a, v) => a.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const tgl = (n, t) => { const i = keISO(d[n]); return `<label class="f">${t}<input name="${n}" type="${i || !d[n] ? 'date' : 'text'}" value="${esc(i || d[n])}"></label>`; };
   const orang = ['Keluarga', ...S.data.anggota]; if (d.Pemilik && !orang.includes(d.Pemilik)) orang.push(d.Pemilik);
   return kepala(d.id ? 'Ubah dokumen' : 'Tambah dokumen') + `<form data-form="dok" data-id="${esc(d.id || '')}">
-  <section class="drop"><div><b>${d.adaFile ? 'Ganti file' : 'File dokumen'}</b><p style="font-size:13px;color:var(--dropsoft)">Beberapa foto digabung menjadi satu PDF.</p></div><div class="thumbs" id="thumbs" hidden></div>
-  <div class="two"><button type="button" class="btn" data-pilih="kamera">${ikon('camera')}Foto</button><button type="button" class="btn alt" data-pilih="berkas">${ikon('file')}Pilih file</button></div>
-  <input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="berkas" accept="application/pdf,image/*" multiple hidden>
-  <label class="f">Atau salin dari link Google Drive<input id="link" style="color:var(--ink)" name="Link Luar" inputmode="url" autocomplete="off" autocapitalize="none" maxlength="1000" value="${esc(d['Link Luar'])}" placeholder="https://drive.google.com/..."></label><p style="font-size:13px;color:var(--dropsoft)">Jika file ada di akun lain, bagikan dulu ke akun pemilik arsip. File asli tidak berubah.</p></section>
+  ${pilihBerkas(d.adaFile ? 'Ganti file' : 'File dokumen', d, d['Link Luar'])}
   <label class="f">Nama dokumen<input name="Nama" required maxlength="200" value="${esc(d.Nama)}" placeholder="Contoh: Ijazah S1"></label>
   <div class="two"><label class="f">Kategori<select name="Kategori"><option value="">${TANPA}</option>${ops(S.data.kategori.map(k => k.nama), d.Kategori)}</select></label><label class="f">Pemilik<select name="Pemilik">${ops(orang, d.Pemilik)}</select></label></div>
   <div class="two">${tgl('Tanggal Terbit', 'Tanggal terbit')}${tgl('Berlaku Sampai', 'Berlaku sampai')}</div>
@@ -530,17 +779,19 @@ function formDok(d) {
 }
 function gambarThumbs() {
   const el = $('#thumbs'); if (!el) return;
-  el.hidden = !halaman.length;
-  el.innerHTML = halaman.map((h, i) => `<div class="thumb">${h.url ? `<img src="${h.url}" alt="Halaman ${i + 1}">` : 'PDF'}<button type="button" data-buang="${i}" aria-label="Buang halaman ${i + 1}">${ikon('x', 16)}</button></div>`).join('');
+  el.hidden = !halaman.length; $('#petunjukFoto').hidden = !halaman.some(h => h.asal);
+  el.innerHTML = halaman.map((h, i) => `<div class="thumb">${h.url ? `<button type="button" data-potong="${i}" aria-label="Sesuaikan halaman ${i + 1}"><img src="${h.url}" alt=""></button>` : 'PDF'}<button type="button" data-buang="${i}" aria-label="Buang halaman ${i + 1}">${ikon('x', 16)}</button></div>`).join('');
 }
 function kosongkanFile() { halaman.forEach(h => h.url && URL.revokeObjectURL(h.url)); halaman = []; if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = null; }
 
 function tampil() {
   if (S.data && S.profil && !S.data.anggota.includes(S.profil)) S.profil = null;
   const [r, arg] = !S.data ? ['hubung'] : !S.profil ? ['profil'] : S.rute;
-  kosongkanFile(); idForm = null;
+  kosongkanFile(); idForm = idVersi = null;
+  if (r === 'dok') { S.terakhir = [arg, ...S.terakhir.filter(x => x !== arg)].slice(0, 12); if (!S.demo) simpanLokal('arsip.terakhir', JSON.stringify(S.terakhir)); }
   $('#app').innerHTML = V[r](arg);
-  if ($('#isi')) bukaBerkas(arg);
+  if ($('#isi')) bukaBerkas(r === 'versi' ? 'v:' + arg : arg);
+  simpanDaftar();
   if (r === 'avatar') { pilihan = S.data.avatar?.[S.profil] || ''; gambarPilihan(); }
   const tab = [['beranda', 'home', 'Beranda'], ['tambah', 'scan', ''], ['pengingat', 'bell', 'Pengingat'], ['akun', 'user', 'Akun']];
   $('#nav').hidden = !S.data || !S.profil;
@@ -557,7 +808,10 @@ function selesai(rute) {
   let sama = false; try { sama = JSON.stringify(history.state?.dari) === JSON.stringify(rute); } catch {}
   sama ? history.back() : ke(rute, true);
 }
-addEventListener('popstate', e => { if (sedangPenuh()) return aturPenuh(false); S.rute = e.state?.rute || ['beranda']; tampil(); });
+addEventListener('popstate', e => {
+  if (lewatiMundur) { const ok = lewatiMundur; lewatiMundur = null; return ok(); }
+  if (!$('#potong').hidden) return tutupEditor(null);
+  if (sedangPenuh()) return aturPenuh(false); S.rute = e.state?.rute || ['beranda']; tampil(); });
 
 async function sibuk(btn, teks, kerja) {
   const asli = btn.innerHTML; btn.disabled = true; if (teks) btn.textContent = teks;
@@ -574,6 +828,7 @@ document.addEventListener('click', async e => {
   if (x.tema) { simpanLokal('arsip.tema', x.tema); pakaiTema(x.tema); document.querySelectorAll('[data-tema][aria-pressed]').forEach(t => t.setAttribute('aria-pressed', t === b)); return; }
   if (x.avatar !== undefined) { pilihan = x.avatar; return gambarPilihan(); }
   if (x.pilih) return $('#' + x.pilih).click();
+  if (x.potong) { const i = +x.potong, [h] = await editor([halaman[i]]); if (h && halaman[i]) { URL.revokeObjectURL(halaman[i].url); halaman[i] = h; } return gambarThumbs(); }
   if (x.buang) { const [h] = halaman.splice(+x.buang, 1); if (h.url) URL.revokeObjectURL(h.url); return gambarThumbs(); }
   try {
     if (x.aksi === 'kembali') { history.state && history.length > 1 ? history.back() : ke(['beranda'], true); }
@@ -583,12 +838,13 @@ document.addEventListener('click', async e => {
       const isi = await tirai('Menyimpan avatar…', () => api('avatar', { nama: S.profil, avatar: pilihan }));
       S.data.avatar = { ...S.data.avatar, [S.profil]: isi }; selesai(history.state?.dari || ['akun']); toast('Avatar diganti');
     }
-    if (x.aksi === 'demo') { S.demo = true; S.profil = 'Ayah'; await muat(); ke(['beranda'], true); }
+    if (x.aksi === 'demo') { S.demo = true; S.profil = 'Ayah'; S.terakhir = []; await muat(); ke(['beranda'], true); }
     if (x.aksi === 'segarkan') { berkas.clear(); await tirai('Memuat data terbaru…', muat); tampil(); toast('Data sudah terbaru'); }
     if (x.aksi === 'putus') {
       if (!S.demo && !confirm('Putuskan perangkat ini? Dokumen di spreadsheet dan Drive tidak dihapus.')) return;
-      ['url', 'kode', 'profil'].forEach(k => simpanLokal('arsip.' + k, null));
-      Object.assign(S, { url: null, kode: null, profil: null, demo: false, data: null, pemilik: '', cari: '' }); berkas.clear(); ke(['beranda'], true);
+      await hapusSimpanan();
+      ['url', 'kode', 'profil', 'terakhir'].forEach(k => simpanLokal('arsip.' + k, null));
+      Object.assign(S, { url: null, kode: null, profil: null, demo: false, data: null, pemilik: '', cari: '', terakhir: [] }); ke(['beranda'], true);
     }
     if (x.aksi === 'bagikan') await bagikan(berkas.get(x.id));
     if (x.aksi === 'unduh') unduh(berkas.get(x.id));
@@ -597,9 +853,15 @@ document.addEventListener('click', async e => {
     if (x.aksi === 'tutup') tutupPenuh();
     if (x.aksi === 'besar' || x.aksi === 'kecil') perbesar(x.aksi === 'besar' ? .5 : -.5);
     if (x.aksi === 'hapus') {
-      if (!confirm('Hapus dokumen ini? Filenya dipindah ke Sampah Google Drive.')) return;
+      if (!confirm(`Hapus dokumen ini${versiDari(x.id).length ? ' beserta semua versi lamanya' : ''}? Filenya dipindah ke Sampah Google Drive.`)) return;
       await tirai('Menghapus dokumen…', () => api('hapus', { id: x.id }));
-      S.data.dokumen = S.data.dokumen.filter(d => d.id !== x.id); ke(['beranda'], true); toast('Dokumen dihapus');
+      S.data.dokumen = S.data.dokumen.filter(d => d.id !== x.id); S.data.riwayat = (S.data.riwayat || []).filter(v => v.dok !== x.id); ke(['beranda'], true); toast('Dokumen dihapus');
+    }
+    if (x.aksi === 'hapusVersi') {
+      if (!confirm('Hapus versi lama ini? Filenya dipindah ke Sampah Google Drive.')) return;
+      const v = S.data.riwayat.find(v => v.id === x.id);
+      await tirai('Menghapus versi…', () => api('hapusVersi', { id: x.id }));
+      S.data.riwayat = S.data.riwayat.filter(v => v.id !== x.id); selesai(['dok', v.dok]); toast('Versi lama dihapus');
     }
   } catch (err) { toast(err.message); }
 });
@@ -617,6 +879,11 @@ document.addEventListener('change', e => {
   document.documentElement.dataset.gerak = e.target.checked ? 'nyala' : 'mati'; simpanLokal('arsip.gerak', document.documentElement.dataset.gerak);
 });
 document.addEventListener('change', async e => {
+  if (e.target.id !== 'simpan') return;
+  simpanLokal('arsip.simpan', e.target.checked ? null : 'mati');
+  if (e.target.checked) simpanDaftar(); else { await hapusSimpanan(); toast('Salinan di perangkat ini sudah dihapus'); }
+});
+document.addEventListener('change', async e => {
   if (e.target.type !== 'file') return;
   const files = [...e.target.files]; e.target.value = '';
   if (e.target.id === 'foto') { if (files[0]) try { pilihan = await fotoAvatar(files[0]); gambarPilihan(); } catch (err) { toast(err.message); } return; }
@@ -624,7 +891,12 @@ document.addEventListener('change', async e => {
     const adaPDF = files.some(f => f.type === 'application/pdf');
     if ((adaPDF && files.length + halaman.length > 1) || (files.length && halaman.some(h => h.pdf))) throw new Error('Pilih satu PDF saja, atau beberapa foto.');
     if (adaPDF) { if (files[0].size > 15 * 1024 * 1024) throw new Error('Ukuran file maksimal 15 MB.'); halaman.push({ pdf: files[0] }); }
-    else for (const f of files) { const k = await kecilkan(f); halaman.push({ ...k, url: URL.createObjectURL(k.blob) }); }
+    else if (files.length) {
+      const form = $('#thumbs'), foto = [];
+      for (const f of files) foto.push({ asal: await kecilkan(f, 3000, .9), titik: UTUH(), putar: 0 });
+      if (!form?.isConnected) return;
+      halaman.push(...await editor(foto));
+    }
   } catch (err) { toast(err.message); }
   gambarThumbs();
 });
@@ -655,9 +927,12 @@ document.addEventListener('submit', async e => {
       const salin = linkDrive(v['Link Luar']) && !halaman.length && (linkBaru || !lama?.adaFile);
       if (linkBaru && halaman.length) throw new Error('Pilih salah satu: file dari perangkat atau link.');
       if (salin && S.demo) throw new Error('Salin dari link hanya bisa setelah terhubung ke spreadsheet.');
-      if (v['Link Luar'] && !(S.data.versi >= 3)) {
+      const versiBaru = !!f.dataset.baru, riwayat = versiBaru || !!v.riwayat; delete v.riwayat;
+      if (versiBaru && lama.adaFile && !halaman.length && !salin) throw new Error('Tambahkan foto, file, atau link dokumen yang baru.');
+      const perlu = versiBaru || (lama?.adaFile && (halaman.length || salin)) ? 8 : v['Link Luar'] ? 3 : 0; // skrip lama akan membuang file sebelumnya
+      if (!(S.data.versi >= perlu)) {
         await sibuk(btn, 'Memeriksa…', muat);
-        if (!(S.data.versi >= 3)) throw new Error('Skrip di spreadsheet masih versi lama. Perbarui kodenya di Apps Script, lalu Deploy sebagai versi baru.');
+        if (!(S.data.versi >= perlu)) throw new Error('Skrip di spreadsheet masih versi lama. Perbarui kodenya di Apps Script, lalu Deploy sebagai versi baru.');
       }
       const id = f.dataset.id || (idForm ??= idBaru());
       const d = await progres(f, btn, async maju => {
@@ -670,12 +945,14 @@ document.addEventListener('submit', async e => {
         }
         // perkiraan: 3 detik ditambah 2 detik per MB
         maju(salin ? 'Menyalin dari Google Drive…' : file ? 'Mengunggah ke Google Drive…' : 'Menyimpan…', file ? 25 : 12, 93, salin ? 4 : 3 + (file ? file.isi.length / 5e5 : 0));
-        return api('simpan', { id, isian: v, file });
+        return api('simpan', { id, isian: v, file, riwayat, versiBaru, idVersi: idVersi ??= idBaru() });
       });
       berkas.delete(d.id);
+      if (d.riwayatBaru) S.data.riwayat = (S.data.riwayat || []).filter(x => x.id !== d.riwayatBaru.id).concat(d.riwayatBaru);
+      delete d.riwayatBaru; simpanDaftar();
       S.data.dokumen = S.data.dokumen.filter(x => x.id !== d.id).concat(d);
       const tampak = terlihat().some(x => x.id === d.id);
-      if (!f.isConnected) { if (!['tambah', 'ubah'].includes(S.rute[0])) tampil(); return toast(`${d.Nama} tersimpan`); }
+      if (!f.isConnected) { if (!['tambah', 'ubah', 'perbarui'].includes(S.rute[0])) tampil(); return toast(`${d.Nama} tersimpan`); }
       if (S.pemilik && S.pemilik !== d.Pemilik) S.pemilik = ''; // supaya dokumen yang baru disimpan tidak tersaring
       selesai(f.dataset.id && tampak ? ['dok', d.id] : ['kategori', kategoriDok(d)]);
       toast(tampak ? `${d.Nama} tersimpan` : `Tersimpan di profil ${d.Pemilik}`);
@@ -684,14 +961,18 @@ document.addEventListener('submit', async e => {
 });
 
 /* ---------- Mulai ---------- */
+function gagalMulai(err) {
+  $('#nav').hidden = true;
+  $('#app').innerHTML = `<div class="card empty"><p class="err">${esc(err.message)}</p><button class="btn" id="ulang">Coba lagi</button><button class="btn alt" data-aksi="putus">Ganti link atau kode</button></div>`;
+  $('#ulang').onclick = () => location.reload();
+}
 (async () => {
   if (!S.url || !S.kode) return tampil();
   $('#app').innerHTML = '<p class="empty" role="status">Memuat dokumen…</p>';
-  try { await muat(); ke(['beranda'], true); }
-  catch (err) {
-    $('#app').innerHTML = `<div class="card empty"><p class="err">${esc(err.message)}</p><button class="btn" id="ulang">Coba lagi</button><button class="btn alt" data-aksi="putus">Ganti link atau kode</button></div>`;
-    $('#ulang').onclick = () => location.reload();
-  }
+  S.data = bolehSimpan() ? await gudang('data', 'get', 'daftar') || null : null;
+  if (S.data) { ke(['beranda'], true); muatDiam(); }
+  else try { await muat(); ke(['beranda'], true); } catch (err) { return gagalMulai(err); }
+  if (location.protocol !== 'file:') setTimeout(() => import('./pdfjs/pdf.min.mjs').catch(() => {}), 1200); // pembaca PDF disiapkan lebih awal
 })();
 </script>
 </body>
