@@ -12,6 +12,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
 - Profil dan avatar untuk setiap anggota keluarga.
 - Tujuh tema, termasuk mode gelap.
+- Ikon dan avatar yang bergerak. Bisa dimatikan di menu Akun.
 
 Ingin melihat dulu? Buka aplikasinya, lalu klik **Coba dengan data contoh**.
 
