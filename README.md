@@ -12,7 +12,7 @@ Aplikasi web untuk mengarsipkan dokumen keluarga: KTP, KK, ijazah, kontrak kerja
 - Gambar kecil di daftar dokumen, dengan tampilan daftar atau kotak. Bisa disamarkan di tempat umum.
 - Pratinjau PDF dan foto di dalam aplikasi, tanpa mengunduh.
 - Bagikan file langsung ke WhatsApp, email, dan aplikasi lain.
-- Isi kategori dikelompokkan per pemilik, dengan dokumen Keluarga paling atas.
+- Isi kategori dikelompokkan per pemilik, dengan dokumen Keluarga paling atas. Dokumen yang paling cepat habis masa berlakunya selalu di urutan pertama.
 - Kategori, pencarian, dan saringan menurut pemilik.
 - Daftar dokumen yang masa berlakunya habis dalam 90 hari.
 - Pengingat lewat email, dikirim otomatis dari akun Gmail Anda sendiri.
