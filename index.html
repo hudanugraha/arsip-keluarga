@@ -6,6 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B6B5B">
 <title>Arsip Keluarga</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="gambar/ikon-192.png">
+<link rel="apple-touch-icon" href="gambar/ikon-apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arsip Keluarga">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{--tepi:var(--line);--bayang:0 1px 2px #0000001a,0 6px 16px #00000021}
@@ -60,6 +66,9 @@ svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:roun
 @keyframes w-latar{to{transform:translateX(-50%)}}@keyframes w-kilau{0%,45%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
 @keyframes w-naik{0%{transform:translateY(0)}100%{transform:translateY(-420px)}}@keyframes w-denyut{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.65);opacity:0}}
 @keyframes w-detak{0%,100%{transform:none}50%{transform:scale(1.07)}}@keyframes w-isi{from{transform:scaleX(0)}}
+.pasang{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--tepi);border-radius:20px;padding:14px;box-shadow:var(--bayang)}
+.pasang img{width:56px;height:56px;border-radius:14px;flex:none}.pasang>div{flex:1;min-width:0}.pasang p{font-size:13px;color:var(--soft);margin-top:2px}
+.pasang p svg{vertical-align:-4px;color:var(--green)}.pasang .btn{min-height:44px;padding:0 22px;border-radius:13px;width:auto;margin-top:10px}.pasang .icon{align-self:flex-start;margin:-6px -6px 0 0}
 .hak{display:flex;align-items:center;gap:12px;background:var(--chip);border-radius:16px;padding:14px 16px;font-size:14px;font-weight:500}
 /* Perpindahan halaman: menu dan pesan diam, isinya bergeser */
 nav{view-transition-name:menu}#toast{view-transition-name:pesan}
@@ -863,7 +872,7 @@ const V = {
     <form class="card" data-form="hubung"><label class="f">Link penghubung<input name="url" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
     <label class="f">Kode keluarga<input name="kode" required placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label>
     <p class="err" role="alert" hidden></p><button class="btn">Hubungkan</button></form>
-    <button class="btn alt" data-aksi="demo">Coba dengan data contoh</button>`,
+    <button class="btn alt" data-aksi="demo">Coba dengan data contoh</button>${slotPasang('hubung')}`,
 
   profil: () => `<div style="padding:20px 0 4px"><h1>Siapa yang memakai perangkat ini?</h1></div>
     ${S.data.anggota.length ? `<div class="siapa">${S.data.anggota.map(a => `<button data-profil="${esc(a)}">${wajah(a, 76)}${esc(a)}</button>`).join('')}</div>` : '<p>Belum ada anggota. Mulai dengan menambahkan nama Anda.</p>'}
@@ -875,6 +884,7 @@ const V = {
     <label class="search">${ikon('search', 20)}<input id="cari" type="search" aria-label="Cari dokumen" placeholder="Cari nama, tag, atau lokasi" value="${esc(S.cari)}"></label>
     <div class="chips" role="group" aria-label="Saring menurut pemilik"><button class="chip" data-pemilik="" aria-pressed="${!S.pemilik}">Semua</button>${orang.map(a => `<button class="chip" data-pemilik="${esc(a)}" aria-pressed="${S.pemilik === a}">${a === 'Keluarga' ? '' : wajah(a, 30)}${esc(a)}</button>`).join('')}</div>
     ${s.length ? peringatan(s) : ''}
+    ${slotPasang('beranda')}
     <div id="hasil" style="display:flex;flex-direction:column;gap:12px">${hasil()}</div>`;
   },
 
@@ -904,7 +914,7 @@ const V = {
   avatar: () => kepala('Ganti avatar') + `<div id="pratinjau"></div><section class="card"><h2>Pilih gambar</h2><div class="avs">${Object.entries(AVATAR).map(([k, a]) => `<button data-avatar="${k}">${wajah('', 58, k)}${a[0]}</button>`).join('')}</div>
     <button class="btn alt" data-pilih="foto">${ikon('camera')}Unggah foto sendiri</button><input type="file" id="foto" accept="image/*" hidden><button class="btn bad" data-avatar="">Pakai huruf awal nama</button></section>
     <button class="btn" data-aksi="simpanAvatar">Simpan avatar</button><p class="soft">Avatar terlihat oleh semua anggota keluarga.</p>`,
-  akun: () => `<h1>Akun</h1><section class="card"><h2>Tema</h2><div class="tema">${TEMA.map(([k, t]) => `<button data-tema="${k}" aria-pressed="${k === document.documentElement.dataset.tema}"><i aria-hidden="true"><span style="background:var(--green)"></span><span style="background:var(--chip)"></span><span style="background:var(--amber)"></span></i>${t}</button>`).join('')}</div><label class="saklar">Ikon dan avatar bergerak<input type="checkbox" role="switch" id="gerak" ${gerakMati() ? '' : 'checked'}></label>${matchMedia('(prefers-reduced-motion: reduce)').matches ? '<p class="soft">Animasi sedang dimatikan oleh pengaturan perangkat ini.</p>' : ''}<p class="soft">Tema dan animasi hanya berlaku di perangkat ini.</p></section><section class="card"><div class="row" style="justify-content:flex-start">${wajah(S.profil, 72)}<div><h2>${esc(S.profil)}</h2><p class="soft">Profil di perangkat ini</p></div></div><button class="btn alt" data-ke="avatar">Ganti avatar</button><p class="soft">Pakai profil lain:</p><div class="chips">${S.data.anggota.map(a => `<button class="chip" data-profil="${esc(a)}" aria-pressed="${a === S.profil}">${wajah(a, 30)}${esc(a)}</button>`).join('')}</div></section>
+  akun: () => `<h1>Akun</h1>${slotPasang('akun')}<section class="card"><h2>Tema</h2><div class="tema">${TEMA.map(([k, t]) => `<button data-tema="${k}" aria-pressed="${k === document.documentElement.dataset.tema}"><i aria-hidden="true"><span style="background:var(--green)"></span><span style="background:var(--chip)"></span><span style="background:var(--amber)"></span></i>${t}</button>`).join('')}</div><label class="saklar">Ikon dan avatar bergerak<input type="checkbox" role="switch" id="gerak" ${gerakMati() ? '' : 'checked'}></label>${matchMedia('(prefers-reduced-motion: reduce)').matches ? '<p class="soft">Animasi sedang dimatikan oleh pengaturan perangkat ini.</p>' : ''}<p class="soft">Tema dan animasi hanya berlaku di perangkat ini.</p></section><section class="card"><div class="row" style="justify-content:flex-start">${wajah(S.profil, 72)}<div><h2>${esc(S.profil)}</h2><p class="soft">Profil di perangkat ini</p></div></div><button class="btn alt" data-ke="avatar">Ganti avatar</button><p class="soft">Pakai profil lain:</p><div class="chips">${S.data.anggota.map(a => `<button class="chip" data-profil="${esc(a)}" aria-pressed="${a === S.profil}">${wajah(a, 30)}${esc(a)}</button>`).join('')}</div></section>
     ${formAnggota()}<section class="card"><h2>${S.demo ? 'Data contoh' : 'Terhubung ke spreadsheet'}</h2>${S.demo ? '' : `<label class="saklar">Simpan salinan di perangkat ini<input type="checkbox" role="switch" id="simpan" ${bolehSimpan() ? 'checked' : ''}></label><p class="soft">Dokumen yang pernah dibuka langsung tampil tanpa menunggu. Matikan di perangkat yang dipakai bersama orang lain.</p>`}<p>${S.demo ? 'Perubahan hilang saat halaman ditutup.' : 'Kategori dan nama anggota juga bisa diubah langsung di spreadsheet.'}</p><button class="btn alt" data-aksi="putus">${S.demo ? 'Hubungkan spreadsheet' : 'Putuskan perangkat ini'}</button></section>`,
 };
 
@@ -912,6 +922,23 @@ const panelBerkas = id => `<div id="lihat"><div id="isi" tabindex="0" role="regi
       <div id="alat" hidden><button class="icon hanya-penuh" data-aksi="kecil" aria-label="Perkecil">${ikon('minus')}</button><button class="icon hanya-penuh" data-aksi="besar" aria-label="Perbesar">${ikon('plus')}</button><button class="icon hanya-kecil" data-aksi="penuh" aria-label="Lihat satu layar penuh">${ikon('besar')}</button><button class="icon hanya-penuh" data-aksi="tutup" aria-label="Tutup layar penuh">${ikon('x')}</button></div></div>
     <div class="two"><button class="btn" data-aksi="bagikan" data-id="${esc(id)}" disabled>${ikon('share')}Bagikan</button><button class="btn alt" data-aksi="unduh" data-id="${esc(id)}" disabled>${ikon('unduh')}Unduh</button></div>`;
 const barisVersi = v => `<button class="doc" data-ke="versi|${esc(v.id)}"><span class="fico" style="background:#66756F">${ikon('file', 20)}</span><span class="t"><b>${v.berlaku ? 'Berlaku sampai ' + esc(tanggal(v.berlaku)) : v.terbit ? 'Terbit ' + esc(tanggal(v.terbit)) : 'Versi lama'}</b><span class="soft">Diganti ${esc(tanggal(v.disimpan.slice(0, 10)))}${v.adaFile ? '' : ' · tanpa file'}</span></span></button>`;
+/* Memasang sebagai aplikasi */
+let tawaran = null; // tawaran pasang dari Chrome dan browser sejenis
+const terpasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function isiPasang(tempat) {
+  if (terpasang() || location.protocol === 'file:' || (tempat === 'beranda' && bacaLokal('arsip.pasang') === 'nanti')) return '';
+  const android = /Android/.test(navigator.userAgent);
+  if (!tawaran && !iOS && !android) return '';
+  const cara = tawaran ? 'Dibuka dari layar utama, tanpa bilah browser.' : iOS ? `Di Safari, ketuk ${ikon('share', 18)} <b>Bagikan</b>, lalu <b>Tambah ke Layar Utama</b>.${tempat === 'hubung' ? ' Lakukan ini dulu, karena aplikasi yang terpasang meminta link dan kode sendiri.' : ' Link dan kode dimasukkan sekali lagi di sana.'}` : 'Buka menu browser, lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.';
+  return `<section class="pasang"><img src="gambar/ikon-192.png" alt=""><div><h2>Pasang di perangkat ini</h2><p>${cara}</p>${tawaran ? '<button class="btn" data-aksi="pasang">Pasang</button>' : ''}</div>${tempat === 'beranda' ? `<button class="icon" data-aksi="pasangNanti" aria-label="Tutup saran pasang aplikasi">${ikon('x', 18)}</button>` : ''}</section>`;
+}
+const slotPasang = tempat => { const isi = isiPasang(tempat); return `<div data-pasang="${tempat}" ${isi ? '' : 'hidden'}>${isi}</div>`; };
+const segarkanPasang = () => document.querySelectorAll('[data-pasang]').forEach(el => { el.innerHTML = isiPasang(el.dataset.pasang); el.hidden = !el.innerHTML; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; segarkanPasang(); });
+addEventListener('appinstalled', () => { tawaran = null; segarkanPasang(); toast('Aplikasi sudah terpasang'); });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 function peringatan(s) {
   const lewat = s.filter(d => sisaHari(d) < 0).length, dekat = s.find(d => sisaHari(d) >= 0);
   const ket = lewat ? `${lewat} sudah lewat masa berlakunya` : `Paling dekat: ${dekat.Nama}, ${teksSisa(sisaHari(dekat)).toLowerCase()}`;
@@ -1043,6 +1070,8 @@ document.addEventListener('click', async e => {
       const isi = await tirai('Menyimpan avatar…', () => api('avatar', { nama: S.profil, avatar: pilihan }));
       S.data.avatar = { ...S.data.avatar, [S.profil]: isi }; selesai(history.state?.dari || ['akun']); toast('Avatar diganti');
     }
+    if (x.aksi === 'pasang' && tawaran) { const t = tawaran; tawaran = null; await t.prompt(); await t.userChoice; segarkanPasang(); }
+    if (x.aksi === 'pasangNanti') { simpanLokal('arsip.pasang', 'nanti'); segarkanPasang(); toast('Bisa dipasang kapan saja lewat menu Akun'); }
     if (x.aksi === 'demo') { S.demo = true; S.profil = 'Ayah'; cuplikan.clear(); await muat(); ke(['beranda'], true); }
     if (x.aksi === 'segarkan') { berkas.clear(); await tirai('Memuat data terbaru…', muat); tampil(); toast('Data sudah terbaru'); }
     if (x.aksi === 'putus') {
@@ -1189,8 +1218,11 @@ function gagalMulai(err) {
   $('#app').innerHTML = '<p class="empty" role="status">Memuat dokumen…</p>';
   S.data = bolehSimpan() ? await gudang('data', 'get', 'daftar') || null : null;
   if (S.data) await ambilSimpananCuplikan();
-  if (S.data) { ke(['beranda'], true); muatDiam(); }
-  else try { await muat(); ke(['beranda'], true); } catch (err) { return gagalMulai(err); }
+  const buka = new URLSearchParams(location.search).get('buka'); // pintasan ikon di layar utama
+  if (buka) try { history.replaceState(null, '', location.pathname); } catch {}
+  const mulai = () => { ke(['beranda'], true); if (S.profil && ['tambah', 'pengingat'].includes(buka)) ke([buka]); };
+  if (S.data) { mulai(); muatDiam(); }
+  else try { await muat(); mulai(); } catch (err) { return gagalMulai(err); }
   if (location.protocol !== 'file:') setTimeout(() => import('./pdfjs/pdf.min.mjs').catch(() => {}), 1200); // pembaca PDF disiapkan lebih awal
 })();
 </script>

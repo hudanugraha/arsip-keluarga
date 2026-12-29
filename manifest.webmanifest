@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Arsip Keluarga",
+  "short_name": "Arsip",
+  "description": "Arsip dokumen keluarga di Google Drive milik sendiri.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E9EFED",
+  "theme_color": "#E9EFED",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "gambar/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "gambar/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "gambar/ikon-penuh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tambah dokumen", "url": "./?buka=tambah", "icons": [{ "src": "gambar/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Pengingat", "url": "./?buka=pengingat", "icons": [{ "src": "gambar/ikon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "gambar/layar-1.png", "sizes": "780x1600", "type": "image/png", "form_factor": "narrow", "label": "Beranda" },
+    { "src": "gambar/layar-2.png", "sizes": "780x1600", "type": "image/png", "form_factor": "narrow", "label": "Isi kategori" }
+  ]
+}

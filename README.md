@@ -82,10 +82,13 @@ Semua sheet, kolom, dan folder Drive **Arsip Dokumen Keluarga** dibuat otomatis.
 > [!CAUTION]
 > Jangan membagikan link dan kode di tempat umum. Siapa pun yang punya keduanya bisa membuka semua dokumen keluarga Anda.
 
-### Pasang di layar utama HP (opsional)
+### Pasang seperti aplikasi (opsional)
 
-- **Android (Chrome):** menu titik tiga > **Tambahkan ke layar utama**.
-- **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**.
+Aplikasi ini bisa dipasang di layar utama, lengkap dengan ikonnya, dan terbuka tanpa bilah browser.
+
+- **Android (Chrome):** klik **Pasang** di Beranda atau menu Akun. Jika tombolnya tidak muncul, buka menu titik tiga > **Instal aplikasi** atau **Tambahkan ke layar utama**.
+- **iPhone (Safari):** **Bagikan > Tambah ke Layar Utama**. Link dan kode dimasukkan sekali lagi di aplikasi yang terpasang.
+- **Laptop (Chrome atau Edge):** klik ikon pasang di ujung kanan bilah alamat.
 
 ### Setelah setup selesai (opsional)
 
@@ -95,6 +98,7 @@ Pengingat masa berlaku bisa dikirim lewat [email](#pengingat-lewat-email-opsiona
 
 ## Fitur
 
+- Bisa dipasang di Android, iPhone, dan laptop seperti aplikasi biasa.
 - Foto dokumen langsung dari HP. Beberapa foto digabung menjadi satu PDF.
 - Unggah file dari perangkat, atau salin dari link Google Drive.
 - Potong dan luruskan foto dokumen yang miring sebelum disimpan.
@@ -189,7 +193,8 @@ Jangan memilih **Deployment baru**, karena link `/exec` akan berubah.
 |---|---|
 | `index.html` | Aplikasinya |
 | `Kode.gs` | Skrip penghubung yang dipasang di Google Sheets |
-| `gambar/` | Gambar panduan di halaman ini |
+| `manifest.webmanifest`, `sw.js` | Supaya aplikasi bisa dipasang di HP dan laptop |
+| `gambar/` | Ikon aplikasi dan gambar panduan di halaman ini |
 | `pdfjs/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 dari Mozilla (lisensi Apache 2.0), untuk pratinjau PDF |
 
 ## Memasang aplikasi di GitHub Pages
